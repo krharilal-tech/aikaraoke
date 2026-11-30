@@ -14,15 +14,15 @@
         <div class="glass-card p-4 p-md-5" id="generateCard">
           <form id="generateForm" novalidate>
             <div class="source-switch mb-3" role="tablist" aria-label="Where the song comes from">
-              <button type="button" class="source-switch-btn active" data-source="youtube" role="tab" aria-selected="true" aria-controls="youtubePanel">
-                <i class="bi bi-youtube me-1"></i>YouTube link
-              </button>
-              <button type="button" class="source-switch-btn" data-source="upload" role="tab" aria-selected="false" aria-controls="uploadPanel">
+              <button type="button" class="source-switch-btn active" data-source="upload" role="tab" aria-selected="true" aria-controls="uploadPanel">
                 <i class="bi bi-upload me-1"></i>Upload a file
+              </button>
+              <button type="button" class="source-switch-btn" data-source="youtube" role="tab" aria-selected="false" aria-controls="youtubePanel">
+                <i class="bi bi-youtube me-1"></i>YouTube link
               </button>
             </div>
 
-            <div id="youtubePanel" role="tabpanel">
+            <div id="youtubePanel" class="d-none" role="tabpanel">
               <label for="youtubeUrl" class="form-label fw-semibold">YouTube video URL</label>
               <div class="input-group input-group-lg mb-2">
                 <span class="input-group-text bg-transparent border-0 ps-0"><i class="bi bi-youtube text-danger fs-4"></i></span>
@@ -37,7 +37,7 @@
               </div>
             </div>
 
-            <div id="uploadPanel" class="d-none mb-2" role="tabpanel">
+            <div id="uploadPanel" class="mb-2" role="tabpanel">
               <label class="drop-zone" id="dropZone" for="songFile">
                 <input type="file" class="visually-hidden" id="songFile" name="song_file"
                        accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.oga,.opus,.wma,.aif,.aiff,.amr,.mp4,.m4v,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.mpeg,.mpg">

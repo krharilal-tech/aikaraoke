@@ -19,7 +19,8 @@
 
   const $dropZone = $('#dropZone');
   const $songFile = $('#songFile');
-  let source = 'youtube';
+  // Matches the tab the page opens on (Views/home/index.php).
+  let source = 'upload';
   let songFile = null;
 
   function showError(message) {
@@ -227,6 +228,7 @@
 
     sessionStorage.removeItem(PENDING_URL_KEY);
 
+    setSource('youtube');
     $url.val(pendingUrl);
     restoreOptions();
 
