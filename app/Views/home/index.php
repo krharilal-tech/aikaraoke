@@ -7,25 +7,62 @@
         </span>
         <h1 class="hero-title mb-3">Turn any YouTube song<br>into a karaoke video.</h1>
         <p class="hero-subtitle mb-4">
-          Paste a link. We separate the vocals, sync the lyrics word-by-word, add a video
+          Paste a link or upload a song. We separate the vocals, sync the lyrics word-by-word, add a video
           background, and render a studio-quality karaoke MP4 &mdash; no editing required.
         </p>
 
         <div class="glass-card p-4 p-md-5" id="generateCard">
           <form id="generateForm" novalidate>
-            <label for="youtubeUrl" class="form-label fw-semibold">YouTube video URL</label>
-            <div class="input-group input-group-lg mb-2">
-              <span class="input-group-text bg-transparent border-0 ps-0"><i class="bi bi-youtube text-danger fs-4"></i></span>
-              <input
-                type="url"
-                class="form-control form-control-ak"
-                id="youtubeUrl"
-                name="youtube_url"
-                placeholder="https://www.youtube.com/watch?v=..."
-                autocomplete="off"
-                required
-              >
+            <div class="source-switch mb-3" role="tablist" aria-label="Where the song comes from">
+              <button type="button" class="source-switch-btn active" data-source="youtube" role="tab" aria-selected="true" aria-controls="youtubePanel">
+                <i class="bi bi-youtube me-1"></i>YouTube link
+              </button>
+              <button type="button" class="source-switch-btn" data-source="upload" role="tab" aria-selected="false" aria-controls="uploadPanel">
+                <i class="bi bi-upload me-1"></i>Upload a file
+              </button>
             </div>
+
+            <div id="youtubePanel" role="tabpanel">
+              <label for="youtubeUrl" class="form-label fw-semibold">YouTube video URL</label>
+              <div class="input-group input-group-lg mb-2">
+                <span class="input-group-text bg-transparent border-0 ps-0"><i class="bi bi-youtube text-danger fs-4"></i></span>
+                <input
+                  type="url"
+                  class="form-control form-control-ak"
+                  id="youtubeUrl"
+                  name="youtube_url"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  autocomplete="off"
+                >
+              </div>
+            </div>
+
+            <div id="uploadPanel" class="d-none mb-2" role="tabpanel">
+              <label class="drop-zone" id="dropZone" for="songFile">
+                <input type="file" class="visually-hidden" id="songFile" name="song_file"
+                       accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.oga,.opus,.wma,.aif,.aiff,.amr,.mp4,.m4v,.mov,.mkv,.webm,.avi,.wmv,.flv,.3gp,.mpeg,.mpg">
+                <span class="drop-zone-empty" id="dropZoneEmpty">
+                  <i class="bi bi-music-note-beamed fs-2 text-gradient d-block mb-2"></i>
+                  <span class="fw-semibold d-block">Drop a song here, or choose a file</span>
+                  <span class="text-secondary small d-block mb-3">
+                    MP3, WAV, FLAC, M4A, MP4 and most other audio or video files, up to 200 MB.
+                  </span>
+                  <span class="btn btn-outline-secondary btn-sm">Choose a file</span>
+                </span>
+                <span class="drop-zone-file d-none" id="dropZoneFile">
+                  <i class="bi bi-file-earmark-music fs-3 text-gradient"></i>
+                  <span class="flex-grow-1 text-start overflow-hidden">
+                    <span class="fw-semibold d-block text-truncate" id="songFileName"></span>
+                    <span class="text-secondary small" id="songFileSize"></span>
+                  </span>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="songFileRemove" aria-label="Remove this file">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </span>
+              </label>
+              <div class="form-text">Only upload songs you have the right to use.</div>
+            </div>
+
             <div class="invalid-feedback d-block text-danger small mb-3" id="urlError" style="display:none !important;"></div>
 
             <div class="mb-4">
@@ -88,7 +125,7 @@
               <i class="bi bi-magic me-2"></i>Generate Karaoke
             </button>
             <p class="text-secondary small text-center mt-3 mb-0">
-              Max video length: <?= (int) ($maxDurationSeconds / 60) ?> minutes. We only use the audio track.
+              Max song length: <?= (int) ($maxDurationSeconds / 60) ?> minutes. We only use the audio track.
             </p>
           </form>
         </div>
@@ -101,8 +138,8 @@
             <div class="d-flex align-items-start gap-3">
               <span class="step-icon"><i class="bi bi-link-45deg"></i></span>
               <div>
-                <div class="fw-semibold">1. Paste your link</div>
-                <div class="text-secondary small">We fetch the audio, title, and thumbnail.</div>
+                <div class="fw-semibold">1. Paste a link or upload a song</div>
+                <div class="text-secondary small">A YouTube link, or an audio or video file of your own.</div>
               </div>
             </div>
             <div class="d-flex align-items-start gap-3">

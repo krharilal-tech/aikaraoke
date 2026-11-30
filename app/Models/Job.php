@@ -31,7 +31,7 @@ final class Job extends Model
     {
         return [
             ['state' => self::STATE_QUEUED, 'label' => 'Queued'],
-            ['state' => self::STATE_DOWNLOADING, 'label' => 'Downloading YouTube Video'],
+            ['state' => self::STATE_DOWNLOADING, 'label' => 'Getting the Song'],
             ['state' => self::STATE_EXTRACTING_AUDIO, 'label' => 'Extracting Audio'],
             ['state' => self::STATE_SEPARATING_VOCALS, 'label' => 'Removing Vocals'],
             ['state' => self::STATE_EXTRACTING_LYRICS, 'label' => 'Extracting Lyrics'],

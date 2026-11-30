@@ -557,3 +557,71 @@ a.explore-card:focus-visible {
   .seo-hero { padding: 2rem 0 0.5rem; }
   .seo-section { margin-top: 2.5rem; }
 }
+
+/* Home page: "YouTube link | Upload a file" switch and the song drop zone. */
+.source-switch {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  background: var(--ak-surface);
+}
+
+.source-switch-btn {
+  flex: 1;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  color: var(--ak-muted);
+  font-weight: 600;
+}
+
+.source-switch-btn.active {
+  background: var(--ak-paper);
+  color: var(--ak-ink);
+  box-shadow: 0 1px 4px rgba(43, 27, 14, 0.12);
+}
+
+.source-switch-btn:focus-visible {
+  outline: 2px solid var(--ak-saffron);
+  outline-offset: 2px;
+}
+
+.drop-zone {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--ak-tint-line);
+  border-radius: var(--ak-radius);
+  background: var(--ak-paper);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.drop-zone:hover,
+.drop-zone.is-dragging {
+  border-color: var(--ak-saffron);
+  background: var(--ak-tint);
+}
+
+.drop-zone:focus-within {
+  border-color: var(--ak-saffron);
+}
+
+.drop-zone.is-invalid {
+  border-color: #dc3545;
+}
+
+.drop-zone-file {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.drop-zone-file.d-none {
+  display: none !important;
+}

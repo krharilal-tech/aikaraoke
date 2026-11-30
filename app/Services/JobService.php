@@ -23,15 +23,33 @@ use RuntimeException;
 final class JobService
 {
     /**
+     * An uploaded song is stored in the job folder as source_audio.<ext>,
+     * the name the worker's "Extracting Audio" stage reads from.
+     */
+    private const UPLOAD_BASENAME = 'source_audio';
+
+    /**
      * @param string|null $lyrics Lyrics the user pasted or uploaded, used in
      *                            place of the lyrics providers when given.
+     * @param array{tmp_path: string, original_name: string, extension: string}|null $upload
+     *                            A song file the user uploaded, used instead of
+     *                            a YouTube video ($youtubeUrl is then '').
      */
-    public function create(string $youtubeUrl, bool $keepVocals, ?int $userId = null, ?string $language = null, ?string $lyrics = null): array
-    {
+    public function create(
+        string $youtubeUrl,
+        bool $keepVocals,
+        ?int $userId = null,
+        ?string $language = null,
+        ?string $lyrics = null,
+        ?array $upload = null
+    ): array {
+        $uploadTitle = $upload !== null ? self::titleFromFilename($upload['original_name']) : null;
+
         $jobId = (int) Job::create([
             'user_id' => $userId,
             'youtube_url' => $youtubeUrl,
-            'youtube_video_id' => Job::extractYoutubeId($youtubeUrl),
+            'youtube_video_id' => $upload === null ? Job::extractYoutubeId($youtubeUrl) : null,
+            'title' => $uploadTitle,
             'keep_vocals' => $keepVocals ? 1 : 0,
             'state' => Job::STATE_QUEUED,
             'progress_percent' => 0,
@@ -58,17 +76,35 @@ final class JobService
 
         Job::update($jobId, ['storage_path' => $jobDir]);
 
+        $source = [];
+
+        if ($upload !== null) {
+            $filename = self::UPLOAD_BASENAME . '.' . $upload['extension'];
+
+            if (!move_uploaded_file($upload['tmp_path'], $jobDir . '/' . $filename)) {
+                throw new RuntimeException('Could not save the uploaded song.');
+            }
+
+            $source = ['source' => 'upload', 'source_filename' => $filename, 'source_title' => $uploadTitle];
+        }
+
         // Kept beside the job so it's clear what a user pasted when they
         // report a problem with their video's lyrics.
         if ($lyrics !== null) {
             file_put_contents($jobDir . '/custom_lyrics.txt', $lyrics, LOCK_EX);
         }
 
-        $this->writeConfigFile($jobId, $youtubeUrl, $keepVocals, $language, $lyrics);
+        $this->writeConfigFile($jobId, $youtubeUrl, $keepVocals, $language, $lyrics, $source);
 
-        Logger::info('Job created', ['youtube_url' => $youtubeUrl, 'keep_vocals' => $keepVocals, 'language' => $language, 'custom_lyrics' => $lyrics !== null], $jobId);
+        Logger::info('Job created', [
+            'youtube_url' => $youtubeUrl,
+            'uploaded_file' => $upload['original_name'] ?? null,
+            'keep_vocals' => $keepVocals,
+            'language' => $language,
+            'custom_lyrics' => $lyrics !== null,
+        ], $jobId);
 
-        $this->spawnWorker($jobId, $youtubeUrl, $keepVocals, $language, $lyrics);
+        $this->spawnWorker($jobId, $youtubeUrl, $keepVocals, $language, $lyrics, $source);
 
         $job = Job::find($jobId) ?? [];
 
@@ -91,9 +127,15 @@ final class JobService
      *
      * @return array<string, mixed>
      */
-    private function buildJobConfig(int $jobId, string $youtubeUrl, bool $keepVocals, ?string $language = null, ?string $lyrics = null): array
-    {
-        return [
+    private function buildJobConfig(
+        int $jobId,
+        string $youtubeUrl,
+        bool $keepVocals,
+        ?string $language = null,
+        ?string $lyrics = null,
+        array $source = []
+    ): array {
+        return $source + [
             'job_id' => $jobId,
             'youtube_url' => $youtubeUrl,
             'keep_vocals' => $keepVocals,
@@ -135,9 +177,15 @@ final class JobService
      * written either way since nothing reads config.json to decide which
      * mode is active, but it's harmless/unused in RunPod mode.)
      */
-    private function writeConfigFile(int $jobId, string $youtubeUrl, bool $keepVocals, ?string $language = null, ?string $lyrics = null): void
-    {
-        $config = $this->buildJobConfig($jobId, $youtubeUrl, $keepVocals, $language, $lyrics);
+    private function writeConfigFile(
+        int $jobId,
+        string $youtubeUrl,
+        bool $keepVocals,
+        ?string $language = null,
+        ?string $lyrics = null,
+        array $source = []
+    ): void {
+        $config = $this->buildJobConfig($jobId, $youtubeUrl, $keepVocals, $language, $lyrics, $source);
 
         file_put_contents(
             $this->jobDirectory($jobId) . '/config.json',
@@ -474,6 +522,10 @@ final class JobService
     {
         $isTerminal = in_array($job['state'], [Job::STATE_COMPLETED, Job::STATE_FAILED], true);
 
+        if ($isTerminal) {
+            $this->deleteUploadedSong((int) $job['id']);
+        }
+
         if (!$isTerminal || $job['notified_at'] !== null || $job['user_id'] === null) {
             return;
         }
@@ -506,6 +558,43 @@ final class JobService
         if ($sent) {
             Job::update((int) $job['id'], ['notified_at' => gmdate('Y-m-d H:i:s')]);
         }
+    }
+
+    /**
+     * The song file a user uploaded for this job, or null. Served to the
+     * RunPod worker by WorkerCallbackController::sourceAudio().
+     */
+    public function uploadedSongPath(int $jobId): ?string
+    {
+        $matches = glob($this->jobDirectory($jobId) . '/' . self::UPLOAD_BASENAME . '.*') ?: [];
+
+        return $matches[0] ?? null;
+    }
+
+    /**
+     * Uploaded songs can be up to 200 MB, so they're removed as soon as the
+     * job is done rather than waiting for the storage clean-up.
+     */
+    private function deleteUploadedSong(int $jobId): void
+    {
+        $job = Job::find($jobId);
+
+        if ($job === null || ($job['youtube_url'] ?? '') !== '') {
+            return;
+        }
+
+        foreach (glob($this->jobDirectory($jobId) . '/' . self::UPLOAD_BASENAME . '.*') ?: [] as $path) {
+            @unlink($path);
+        }
+    }
+
+    /** "My Song (Official).mp3" -> "My Song (Official)", tidied for display. */
+    private static function titleFromFilename(string $filename): string
+    {
+        $title = pathinfo($filename, PATHINFO_FILENAME);
+        $title = trim((string) preg_replace('/[_\s]+/u', ' ', strip_tags($title)));
+
+        return mb_substr($title !== '' ? $title : 'Uploaded song', 0, 250);
     }
 
     /**
@@ -594,10 +683,16 @@ final class JobService
         }
     }
 
-    private function spawnWorker(int $jobId, string $youtubeUrl, bool $keepVocals, ?string $language = null, ?string $lyrics = null): void
-    {
+    private function spawnWorker(
+        int $jobId,
+        string $youtubeUrl,
+        bool $keepVocals,
+        ?string $language = null,
+        ?string $lyrics = null,
+        array $source = []
+    ): void {
         if ($this->runPodConfigured()) {
-            $this->dispatchToRunPod($jobId, $youtubeUrl, $keepVocals, $language, $lyrics);
+            $this->dispatchToRunPod($jobId, $youtubeUrl, $keepVocals, $language, $lyrics, $source);
 
             return;
         }
@@ -669,9 +764,15 @@ final class JobService
      * progresses and once it's done — see docs/CONFIGURATION.md's RunPod
      * section for the full request/response shape.
      */
-    private function dispatchToRunPod(int $jobId, string $youtubeUrl, bool $keepVocals, ?string $language = null, ?string $lyrics = null): void
-    {
-        $config = $this->buildJobConfig($jobId, $youtubeUrl, $keepVocals, $language, $lyrics);
+    private function dispatchToRunPod(
+        int $jobId,
+        string $youtubeUrl,
+        bool $keepVocals,
+        ?string $language = null,
+        ?string $lyrics = null,
+        array $source = []
+    ): void {
+        $config = $this->buildJobConfig($jobId, $youtubeUrl, $keepVocals, $language, $lyrics, $source);
 
         // Neither of these means anything on a remote machine — job_dir is
         // a local path on RunPod's own (ephemeral) disk that

@@ -43,7 +43,7 @@ from stages import synchronize as stage_synchronize  # noqa: E402
 # auto-selects the first candidate itself and writes selection.json
 # immediately, so rendering starts right away with no pause.
 PIPELINE: list[tuple[str, str, int, int]] = [
-    ("downloading", "Downloading YouTube Video", 2, 15),
+    ("downloading", "Getting the Song", 2, 15),
     ("extracting_audio", "Extracting Audio", 15, 25),
     ("separating_vocals", "Removing Vocals", 25, 45),
     ("extracting_lyrics", "Extracting Lyrics", 45, 60),

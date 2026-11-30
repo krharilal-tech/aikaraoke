@@ -12,15 +12,101 @@
     return YOUTUBE_URL_PATTERN.test(value.trim());
   }
 
+  // Kept in sync with JobController::MAX_UPLOAD_BYTES / UPLOAD_EXTENSIONS.
+  const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+  const UPLOAD_EXTENSION_PATTERN = /\.(mp3|wav|flac|m4a|aac|ogg|oga|opus|wma|aif|aiff|amr|mp4|m4v|mov|mkv|webm|avi|wmv|flv|3gp|mpeg|mpg)$/i;
+  const PENDING_SOURCE_KEY = 'aikaraoke_pending_source';
+
+  const $dropZone = $('#dropZone');
+  const $songFile = $('#songFile');
+  let source = 'youtube';
+  let songFile = null;
+
   function showError(message) {
     $error.text(message).css('display', 'block');
-    $url.addClass('is-invalid');
+
+    if (source === 'upload') {
+      $dropZone.addClass('is-invalid');
+    } else {
+      $url.addClass('is-invalid');
+    }
   }
 
   function clearError() {
     $error.css('display', 'none');
     $url.removeClass('is-invalid');
+    $dropZone.removeClass('is-invalid');
   }
+
+  function setSource(next) {
+    source = next;
+    clearError();
+
+    $('.source-switch-btn').each(function () {
+      const active = $(this).data('source') === next;
+      $(this).toggleClass('active', active).attr('aria-selected', active ? 'true' : 'false');
+    });
+
+    $('#youtubePanel').toggleClass('d-none', next !== 'youtube');
+    $('#uploadPanel').toggleClass('d-none', next !== 'upload');
+  }
+
+  function formatSize(bytes) {
+    return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  function setSongFile(file) {
+    clearError();
+
+    if (file && !UPLOAD_EXTENSION_PATTERN.test(file.name)) {
+      showError("That doesn't look like an audio or video file. Try MP3, WAV, FLAC, M4A or MP4.");
+      file = null;
+    } else if (file && file.size > MAX_UPLOAD_BYTES) {
+      showError('That file is ' + formatSize(file.size) + '. Files can be at most 200 MB.');
+      file = null;
+    }
+
+    songFile = file || null;
+    $('#dropZoneEmpty').toggleClass('d-none', songFile !== null);
+    $('#dropZoneFile').toggleClass('d-none', songFile === null);
+
+    if (songFile) {
+      $('#songFileName').text(songFile.name);
+      $('#songFileSize').text(formatSize(songFile.size));
+    }
+  }
+
+  $('.source-switch-btn').on('click', function () {
+    setSource($(this).data('source'));
+  });
+
+  $songFile.on('change', function () {
+    setSongFile(this.files && this.files[0]);
+    this.value = '';
+  });
+
+  $('#songFileRemove').on('click', function (event) {
+    // Inside the drop zone's <label>: don't also open the file picker.
+    event.preventDefault();
+    event.stopPropagation();
+    setSongFile(null);
+  });
+
+  $dropZone
+    .on('dragenter dragover', function (event) {
+      event.preventDefault();
+      $dropZone.addClass('is-dragging');
+    })
+    .on('dragleave dragend', function () {
+      $dropZone.removeClass('is-dragging');
+    })
+    .on('drop', function (event) {
+      event.preventDefault();
+      $dropZone.removeClass('is-dragging');
+
+      const files = event.originalEvent.dataTransfer && event.originalEvent.dataTransfer.files;
+      setSongFile(files && files[0]);
+    });
 
   const PENDING_URL_KEY = 'aikaraoke_pending_url';
   const PENDING_KEEP_VOCALS_KEY = 'aikaraoke_pending_keep_vocals';
@@ -123,6 +209,16 @@
   // stashing it client-side and restoring it here means they don't have to
   // re-paste the URL after signing in.
   (function restorePendingUrl() {
+    // A browser can't keep a chosen file across the sign-in page, so an
+    // upload comes back to the upload tab with the other choices restored.
+    if (sessionStorage.getItem(PENDING_SOURCE_KEY) === 'upload') {
+      sessionStorage.removeItem(PENDING_SOURCE_KEY);
+      setSource('upload');
+      restoreOptions();
+      showError("You're signed in. Please choose your song file again.");
+      return;
+    }
+
     const pendingUrl = sessionStorage.getItem(PENDING_URL_KEY);
 
     if (!pendingUrl) {
@@ -132,7 +228,15 @@
     sessionStorage.removeItem(PENDING_URL_KEY);
 
     $url.val(pendingUrl);
+    restoreOptions();
 
+    if (window.AK.isAuthenticated) {
+      $form.trigger('submit');
+    }
+  })();
+
+  // The language, keep-vocals and lyrics choices saved before sign-in.
+  function restoreOptions() {
     if (sessionStorage.getItem(PENDING_KEEP_VOCALS_KEY) === '1') {
       $('#keepVocals').prop('checked', true);
     }
@@ -153,19 +257,33 @@
       updateLyricsCount();
     }
     sessionStorage.removeItem(PENDING_LYRICS_KEY);
+  }
 
-    if (window.AK.isAuthenticated) {
-      $form.trigger('submit');
+  function saveOptions(lyrics) {
+    sessionStorage.setItem(PENDING_KEEP_VOCALS_KEY, $('#keepVocals').is(':checked') ? '1' : '0');
+    sessionStorage.setItem(PENDING_LANGUAGE_KEY, $('#language').val());
+
+    if (lyrics) {
+      sessionStorage.setItem(PENDING_LYRICS_KEY, lyrics);
     }
-  })();
+  }
+
+  function resetButton() {
+    $btn.prop('disabled', false).html('<i class="bi bi-magic me-2"></i>Generate Karaoke');
+  }
 
   $form.on('submit', function (event) {
     event.preventDefault();
 
     const url = $url.val() || '';
 
-    if (!isValidYoutubeUrl(url)) {
+    if (source === 'youtube' && !isValidYoutubeUrl(url)) {
       showError('Please enter a valid YouTube video URL (youtube.com or youtu.be).');
+      return;
+    }
+
+    if (source === 'upload' && !songFile) {
+      showError('Please choose a song file to upload.');
       return;
     }
 
@@ -183,19 +301,53 @@
       return;
     }
 
+    // Sign in before sending a file of up to 200 MB, not after.
+    if (source === 'upload' && !window.AK.isAuthenticated) {
+      sessionStorage.setItem(PENDING_SOURCE_KEY, 'upload');
+      saveOptions(lyrics);
+      window.location.href = window.AK.baseUrl + '/login?next=%2F';
+      return;
+    }
+
     $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Starting...');
+
+    const data = new FormData();
+    data.append('source', source);
+    data.append('keep_vocals', $('#keepVocals').is(':checked') ? '1' : '0');
+    data.append('language', $('#language').val());
+    data.append('lyrics', lyrics);
+    data.append('_csrf', window.AK.csrfToken);
+
+    if (source === 'upload') {
+      data.append('song_file', songFile, songFile.name);
+    } else {
+      data.append('youtube_url', url);
+    }
 
     $.ajax({
       url: window.AK.baseUrl + '/jobs',
       method: 'POST',
-      data: {
-        youtube_url: url,
-        keep_vocals: $('#keepVocals').is(':checked') ? 1 : 0,
-        language: $('#language').val(),
-        lyrics: lyrics,
-        _csrf: window.AK.csrfToken,
-      },
+      data: data,
+      processData: false,
+      contentType: false,
       dataType: 'json',
+      xhr: function () {
+        const xhr = $.ajaxSettings.xhr();
+
+        if (source === 'upload' && xhr.upload) {
+          xhr.upload.addEventListener('progress', function (progress) {
+            if (!progress.lengthComputable) {
+              return;
+            }
+
+            const percent = Math.floor((progress.loaded / progress.total) * 100);
+            const label = percent < 100 ? 'Uploading ' + percent + '%…' : 'Starting...';
+            $btn.html('<span class="spinner-border spinner-border-sm me-2"></span>' + label);
+          });
+        }
+
+        return xhr;
+      },
     })
       .done(function (response) {
         if (response && response.success && response.job_id) {
@@ -204,17 +356,17 @@
         }
 
         showError((response && response.message) || 'Something went wrong. Please try again.');
-        $btn.prop('disabled', false).html('<i class="bi bi-magic me-2"></i>Generate Karaoke');
+        resetButton();
       })
       .fail(function (xhr) {
         if (xhr.status === 401) {
-          sessionStorage.setItem(PENDING_URL_KEY, url);
-          sessionStorage.setItem(PENDING_KEEP_VOCALS_KEY, $('#keepVocals').is(':checked') ? '1' : '0');
-          sessionStorage.setItem(PENDING_LANGUAGE_KEY, $('#language').val());
-
-          if (lyrics) {
-            sessionStorage.setItem(PENDING_LYRICS_KEY, lyrics);
+          if (source === 'upload') {
+            sessionStorage.setItem(PENDING_SOURCE_KEY, 'upload');
+          } else {
+            sessionStorage.setItem(PENDING_URL_KEY, url);
           }
+
+          saveOptions(lyrics);
           window.location.href = window.AK.baseUrl + '/login?next=%2F';
           return;
         }
@@ -224,9 +376,15 @@
           return;
         }
 
+        if (xhr.status === 413 && !(xhr.responseJSON && xhr.responseJSON.message)) {
+          showError('That file is too big for the server. Please try a smaller file.');
+          resetButton();
+          return;
+        }
+
         const message = (xhr.responseJSON && xhr.responseJSON.message) || 'Could not start the job. Please try again.';
         showError(message);
-        $btn.prop('disabled', false).html('<i class="bi bi-magic me-2"></i>Generate Karaoke');
+        resetButton();
       });
   });
 })(jQuery);

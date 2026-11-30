@@ -105,6 +105,33 @@ final class WorkerCallbackController extends Controller
         exit;
     }
 
+    /**
+     * The song a user uploaded for this job, fetched by the worker's first
+     * stage (python/stages/download.py) in place of a YouTube download.
+     */
+    public function sourceAudio(Request $request): void
+    {
+        $this->requireWorkerSecret($request);
+
+        $path = $this->jobService->uploadedSongPath(Sanitizer::int($request->param('id')));
+
+        if ($path === null || !is_file($path)) {
+            Response::notFound();
+        }
+
+        // Up to 200 MB: stream it rather than letting output buffering
+        // hold it in memory.
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . filesize($path));
+        header('Content-Disposition: attachment; filename="' . basename($path) . '"');
+        readfile($path);
+        exit;
+    }
+
     private function requireWorkerSecret(Request $request): void
     {
         $expected = env('WORKER_API_SECRET', '');

@@ -73,3 +73,4 @@ $router->get('/api/jobs/{id}/status', [JobController::class, 'status']);
 $router->post('/api/worker/jobs/{id}/status', [WorkerCallbackController::class, 'status'], auth: false);
 $router->post('/api/worker/jobs/{id}/upload', [WorkerCallbackController::class, 'upload'], auth: false);
 $router->get('/api/worker/backgrounds/{filename}', [WorkerCallbackController::class, 'backgroundImage'], auth: false);
+$router->get('/api/worker/jobs/{id}/source', [WorkerCallbackController::class, 'sourceAudio'], auth: false);

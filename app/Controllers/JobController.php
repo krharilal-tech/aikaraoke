@@ -26,6 +26,18 @@ final class JobController extends Controller
     /** Kept in sync with the lyrics box's maxlength in Views/home/index.php. */
     private const MAX_LYRICS_LENGTH = 10000;
 
+    /** Kept in sync with MAX_UPLOAD_BYTES in public/assets/js/home.js. */
+    private const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
+
+    /**
+     * Audio and video formats ffmpeg reads; kept in sync with the file
+     * picker's accept list in Views/home/index.php.
+     */
+    private const UPLOAD_EXTENSIONS = [
+        'mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wma', 'aif', 'aiff', 'amr',
+        'mp4', 'm4v', 'mov', 'mkv', 'webm', 'avi', 'wmv', 'flv', '3gp', 'mpeg', 'mpg',
+    ];
+
     private JobService $jobService;
 
     public function __construct()
@@ -57,15 +69,22 @@ final class JobController extends Controller
             $this->json(['success' => false, 'message' => 'You are out of credits. Please purchase more to continue.'], 402);
         }
 
+        $this->rejectOversizedRequest();
+
+        $source = (string) $request->input('source', 'youtube') === 'upload' ? 'upload' : 'youtube';
         $youtubeUrl = trim((string) $request->input('youtube_url', ''));
         $keepVocals = (bool) $request->input('keep_vocals', false);
         $language = (string) $request->input('language', 'auto');
+        $upload = null;
 
         if (!in_array($language, self::LANGUAGES, true)) {
             $language = 'auto';
         }
 
-        if (!Sanitizer::isYoutubeUrl($youtubeUrl)) {
+        if ($source === 'upload') {
+            $upload = $this->validatedUpload();
+            $youtubeUrl = '';
+        } elseif (!Sanitizer::isYoutubeUrl($youtubeUrl)) {
             $this->json(['success' => false, 'message' => 'Please provide a valid YouTube video URL.'], 422);
         }
 
@@ -81,7 +100,7 @@ final class JobController extends Controller
             // 'auto' means "use whatever Settings has configured" — null here
             // rather than the literal string keeps buildJobConfig() from
             // needing to special-case it twice.
-            $job = $this->jobService->create($youtubeUrl, $keepVocals, $userId, $language === 'auto' ? null : $language, $lyrics);
+            $job = $this->jobService->create($youtubeUrl, $keepVocals, $userId, $language === 'auto' ? null : $language, $lyrics, $upload);
         } catch (Throwable $e) {
             Logger::error('Failed to create job', ['error' => $e->getMessage()]);
             $this->json(['success' => false, 'message' => 'Could not start the job. Please try again.'], 500);
@@ -96,6 +115,90 @@ final class JobController extends Controller
             'job_id' => (int) $job['id'],
             'max_duration_seconds' => $maxSeconds,
         ]);
+    }
+
+    /**
+     * A request bigger than PHP's post_max_size arrives with $_POST and
+     * $_FILES both empty, which would otherwise read as "no YouTube URL".
+     */
+    private function rejectOversizedRequest(): void
+    {
+        $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+        $limit = self::iniBytes((string) ini_get('post_max_size'));
+
+        if ($limit > 0 && $length > $limit) {
+            $this->json([
+                'success' => false,
+                'message' => 'That file is too big for the server (limit ' . (int) round($limit / 1048576) . ' MB).',
+            ], 413);
+        }
+    }
+
+    /**
+     * @return array{tmp_path: string, original_name: string, extension: string}
+     */
+    private function validatedUpload(): array
+    {
+        $file = $_FILES['song_file'] ?? null;
+        $error = is_array($file) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+
+        if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
+            $limit = self::iniBytes((string) ini_get('upload_max_filesize'));
+            $this->json([
+                'success' => false,
+                'message' => 'That file is too big for the server (limit ' . (int) round($limit / 1048576) . ' MB).',
+            ], 413);
+        }
+
+        if ($error === UPLOAD_ERR_NO_FILE) {
+            $this->json(['success' => false, 'message' => 'Please choose a song file to upload.'], 422);
+        }
+
+        if ($error !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
+            Logger::error('Song upload failed', ['php_upload_error' => $error]);
+            $this->json(['success' => false, 'message' => 'The upload did not finish. Please try again.'], 422);
+        }
+
+        if ((int) $file['size'] > self::MAX_UPLOAD_BYTES) {
+            $this->json(['success' => false, 'message' => 'Files can be at most 200 MB.'], 413);
+        }
+
+        $originalName = (string) $file['name'];
+        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+
+        // Both the name and the content: the extension picks how ffmpeg
+        // reads it, and the content check stops a renamed non-media file.
+        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']);
+
+        if (
+            !in_array($extension, self::UPLOAD_EXTENSIONS, true)
+            || !(str_starts_with($mime, 'audio/') || str_starts_with($mime, 'video/') || $mime === 'application/ogg')
+        ) {
+            $this->json([
+                'success' => false,
+                'message' => 'That doesn\'t look like an audio or video file. Try MP3, WAV, FLAC, M4A or MP4.',
+            ], 422);
+        }
+
+        return [
+            'tmp_path' => (string) $file['tmp_name'],
+            'original_name' => $originalName,
+            'extension' => $extension,
+        ];
+    }
+
+    /** "200M" (php.ini shorthand) in bytes. */
+    private static function iniBytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 * 1024 * 1024,
+            'm' => $number * 1024 * 1024,
+            'k' => $number * 1024,
+            default => $number,
+        };
     }
 
     public function show(Request $request): void

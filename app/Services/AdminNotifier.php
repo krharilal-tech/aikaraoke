@@ -101,7 +101,9 @@ final class AdminNotifier
             '<p>A karaoke job was just started.</p>' . self::table([
                 'Job ID' => (string) $jobId,
                 'User' => $email ?? 'guest',
-                'YouTube URL' => (string) ($job['youtube_url'] ?? '—'),
+                'Song' => ($job['youtube_url'] ?? '') !== ''
+                    ? (string) $job['youtube_url']
+                    : 'Uploaded file: ' . (string) ($job['title'] ?? '—'),
                 'Keep vocals' => ((int) ($job['keep_vocals'] ?? 0) === 1) ? 'yes' : 'no',
                 'When (UTC)' => gmdate('Y-m-d H:i:s'),
             ]) . '<p><a href="' . e(base_url('jobs/' . $jobId)) . '">Open job</a></p>'

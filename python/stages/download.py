@@ -10,14 +10,17 @@ dependency of its own.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
+import requests
 import yt_dlp
 
+from services.ffmpeg_utils import FfmpegError, probe_duration_seconds
 from services.status_writer import StatusWriter
 
 
@@ -188,7 +191,90 @@ def _run_with_fallback_clients(
     raise DownloadError(details) from None
 
 
+def _song_tags(path: Path, config: dict[str, Any]) -> dict[str, str]:
+    """The title/artist tags inside an uploaded file, if it has any — they
+    find the lyrics far more reliably than a file name like "track01"."""
+
+    command = [
+        config.get("ffprobe_path") or "ffprobe",
+        "-v", "error",
+        "-show_entries", "format_tags=title,artist",
+        "-of", "json",
+        str(path),
+    ]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    if result.returncode != 0:
+        return {}
+
+    tags = (json.loads(result.stdout or "{}").get("format") or {}).get("tags") or {}
+
+    return {key.lower(): str(value).strip() for key, value in tags.items() if str(value).strip()}
+
+
+def _use_uploaded_song(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
+    """The user uploaded the song instead of giving a YouTube link. The PHP
+    app saved it in the job folder; on RunPod it's fetched from there first."""
+
+    job_dir = Path(config["job_dir"])
+    filename = Path(str(config.get("source_filename") or "")).name
+    max_duration = int(config.get("max_video_length_seconds", 600))
+
+    if not filename.startswith("source_audio."):
+        raise DownloadError("The uploaded song is missing from the job.")
+
+    song_path = job_dir / filename
+
+    if not song_path.exists():
+        callback_base_url = str(config.get("callback_base_url") or "")
+
+        if not callback_base_url:
+            raise DownloadError("The uploaded song is missing from the job folder.")
+
+        status.log("Fetching the uploaded song…")
+        url = f"{callback_base_url.rstrip('/')}/api/worker/jobs/{config['job_id']}/source"
+
+        with requests.get(url, headers={"X-Worker-Secret": config.get("worker_secret", "")}, stream=True, timeout=60) as response:
+            if response.status_code != 200:
+                raise DownloadError(f"Could not fetch the uploaded song (HTTP {response.status_code}).")
+
+            with open(song_path, "wb") as handle:
+                for chunk in response.iter_content(chunk_size=1024 * 1024):
+                    handle.write(chunk)
+
+    status.log(f"Using the uploaded song ({song_path.stat().st_size / 1_048_576:.1f} MB)")
+
+    try:
+        duration = int(probe_duration_seconds(str(song_path), config))
+    except FfmpegError as exc:
+        raise DownloadError("That file couldn't be read as audio. Try MP3, WAV, FLAC, M4A or MP4.") from exc
+
+    if duration <= 0:
+        raise DownloadError("Could not find any audio in the uploaded file.")
+
+    if duration > max_duration:
+        raise DownloadError(
+            f"The song is {duration // 60}m{duration % 60:02d}s long, which exceeds the "
+            f"{max_duration // 60}-minute limit."
+        )
+
+    tags = _song_tags(song_path, config)
+    metadata = {
+        "title": tags.get("title") or config.get("source_title") or "Uploaded song",
+        "channel": tags.get("artist") or "",
+        "thumbnail_url": None,
+        "duration_sec": duration,
+    }
+    status.set_metadata(**metadata)
+    status.log(f"Song: \"{metadata['title']}\"{' by ' + metadata['channel'] if metadata['channel'] else ''} ({duration}s)")
+
+    return {"audio_path": str(song_path), **metadata}
+
+
 def run(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
+    if config.get("source") == "upload":
+        return _use_uploaded_song(config, status)
+
     url = config["youtube_url"]
     job_dir = Path(config["job_dir"])
     max_duration = int(config.get("max_video_length_seconds", 600))
