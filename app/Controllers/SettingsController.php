@@ -22,6 +22,8 @@ final class SettingsController extends Controller
         'OPENAI_API_KEY',
         'MUSIXMATCH_API_KEY',
         'GENIUS_ACCESS_TOKEN',
+        'DODO_API_KEY',
+        'DODO_WEBHOOK_SECRET',
     ];
 
     /** Keys stored in the `settings` table, mapped to their sanitizer. */
@@ -43,6 +45,7 @@ final class SettingsController extends Controller
         'youtube_cookies',
         'youtube_proxy',
         'payments_enabled',
+        'dodo_mode',
     ];
 
     /** cookies.txt content routinely runs several KB — everything else here is a short path/model name. */
@@ -61,6 +64,8 @@ final class SettingsController extends Controller
             'openaiKeySet' => env('OPENAI_API_KEY', '') !== '',
             'musixmatchKeySet' => env('MUSIXMATCH_API_KEY', '') !== '',
             'geniusKeySet' => env('GENIUS_ACCESS_TOKEN', '') !== '',
+            'dodoApiKeySet' => env('DODO_API_KEY', '') !== '',
+            'dodoWebhookSecretSet' => env('DODO_WEBHOOK_SECRET', '') !== '',
             'flash' => flash_message('settings_status'),
         ]);
     }
@@ -100,6 +105,10 @@ final class SettingsController extends Controller
 
         if (isset($dbValues['payments_enabled']) && $dbValues['payments_enabled'] !== '1') {
             $dbValues['payments_enabled'] = '0';
+        }
+
+        if (isset($dbValues['dodo_mode']) && $dbValues['dodo_mode'] !== 'live') {
+            $dbValues['dodo_mode'] = 'test';
         }
 
         Setting::setMany($dbValues);

@@ -14,6 +14,7 @@ use App\Models\Credit;
 use App\Models\Package;
 use App\Models\PaymentOrder;
 use App\Models\User;
+use App\Services\PaymentService;
 
 final class AdminController extends Controller
 {
@@ -53,6 +54,33 @@ final class AdminController extends Controller
             'revenue' => $revenue,
             'flash' => flash_message('admin_status'),
         ]);
+    }
+
+    /**
+     * "Check with Dodo" on an order that was never confirmed — e.g. the
+     * webhook didn't arrive — so a paid order still gets its credits.
+     */
+    public function checkOrder(Request $request): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrf($request);
+
+        $order = PaymentOrder::find(Sanitizer::int($request->param('id')));
+
+        if ($order === null) {
+            Response::notFound('Order not found.');
+        }
+
+        $message = $order['status'] === PaymentOrder::STATUS_PAID
+            ? 'This order is already paid.'
+            : (new PaymentService())->recheckOrder($order);
+
+        Session::flash('admin_status', [
+            'type' => 'success',
+            'message' => $order['cf_order_id'] . ': ' . $message,
+        ]);
+
+        $this->redirect(base_url('admin/orders'));
     }
 
     public function adjustCredits(Request $request): void
@@ -194,6 +222,7 @@ final class AdminController extends Controller
         $credits = Sanitizer::int($request->input('credits', 0));
         $price = (float) $request->input('price_inr', 0);
         $sortOrder = Sanitizer::int($request->input('sort_order', 0));
+        $dodoProductId = trim(Sanitizer::string($request->input('dodo_product_id', ''), 64));
 
         if ($name === '' || $credits <= 0 || $price <= 0) {
             Session::flash('admin_status', [
@@ -209,6 +238,7 @@ final class AdminController extends Controller
             'credits' => $credits,
             'price_inr' => round($price, 2),
             'sort_order' => $sortOrder,
+            'dodo_product_id' => $dodoProductId !== '' ? $dodoProductId : null,
         ];
     }
 

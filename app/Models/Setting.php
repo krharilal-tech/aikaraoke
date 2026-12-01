@@ -34,11 +34,22 @@ final class Setting extends Model
         // Off until a payment gateway account is active: the pricing page
         // shows "Payments coming soon" instead of Buy Now.
         'payments_enabled' => '0',
+        'dodo_mode' => 'test',
     ];
 
     public static function paymentsEnabled(): bool
     {
         return self::get('payments_enabled', self::DEFAULTS['payments_enabled']) === '1';
+    }
+
+    /**
+     * Whether this visitor can buy credit packs. In Dodo's test mode only
+     * admins can: a test card costs nothing, so anyone else could take
+     * real credits for free.
+     */
+    public static function paymentsOpenTo(bool $isAdmin): bool
+    {
+        return self::paymentsEnabled() && ($isAdmin || self::get('dodo_mode', 'test') === 'live');
     }
 
     /**

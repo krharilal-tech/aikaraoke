@@ -58,6 +58,205 @@ final class PaymentService
     }
 
     /**
+     * Creates the Dodo checkout for a pack and returns the URL to send the
+     * buyer to. $startedOrderId is the order "Buy Now" recorded; it moves
+     * on to `created`. Without one (or if it's not this user's, for this
+     * pack, still `started`), a new order is recorded.
+     *
+     * The Dodo session id is kept in the order's payment-reference column
+     * until the payment id replaces it, so an order can always be matched
+     * back to Dodo (webhook, return page, admin recheck).
+     *
+     * @param array<string, mixed> $user a users row
+     */
+    public function createCheckout(array $user, int $packageId, string $phone, ?int $startedOrderId): string
+    {
+        $package = $this->activePackage($packageId);
+        $productId = trim((string) ($package['dodo_product_id'] ?? ''));
+
+        if (!DodoPayments::configured() || $productId === '') {
+            throw new RuntimeException('This pack can\'t be bought online yet. Please try again later.');
+        }
+
+        $userId = (int) $user['id'];
+        $started = $startedOrderId !== null ? PaymentOrder::find($startedOrderId) : null;
+        $order = [
+            'customer_phone' => $phone,
+            'amount_inr' => $package['price_inr'],
+            'credits' => $package['credits'],
+            'status' => PaymentOrder::STATUS_CREATED,
+        ];
+
+        if (
+            $started !== null
+            && (int) $started['user_id'] === $userId
+            && (int) $started['package_id'] === $packageId
+            && $started['status'] === PaymentOrder::STATUS_STARTED
+        ) {
+            $orderRowId = (int) $started['id'];
+            $reference = (string) $started['cf_order_id'];
+            PaymentOrder::update($orderRowId, $order);
+        } else {
+            $reference = self::newOrderReference();
+            $orderRowId = (int) PaymentOrder::create($order + [
+                'user_id' => $userId,
+                'package_id' => $packageId,
+                'cf_order_id' => $reference,
+            ]);
+        }
+
+        $session = (new DodoPayments())->createCheckout(
+            $productId,
+            ['email' => (string) $user['email'], 'name' => (string) ($user['name'] ?? '')],
+            base_url('payments/return'),
+            base_url('pricing'),
+            ['order_ref' => $reference, 'user_id' => $userId, 'package_id' => $packageId]
+        );
+
+        if ($session === null || empty($session['checkout_url']) || empty($session['session_id'])) {
+            $this->failOrder($orderRowId, 'Dodo could not create the checkout (see the app log)');
+
+            throw new RuntimeException('Could not start the payment. Please try again.');
+        }
+
+        PaymentOrder::setPaymentId($orderRowId, (string) $session['session_id']);
+
+        return (string) $session['checkout_url'];
+    }
+
+    /**
+     * Settles our order from a Dodo payment read back from Dodo's API (never
+     * from what a webhook or browser claims): paid adds the credits once,
+     * failed or cancelled marks it failed, anything else waits.
+     *
+     * @param array<string, mixed> $payment a Dodo payment (GET /payments/{id})
+     * @return array<string, mixed>|null the order, after settling, or null if no order matches
+     */
+    public function settlePayment(array $payment): ?array
+    {
+        $order = $this->orderForPayment($payment);
+
+        if ($order === null) {
+            Logger::error('Dodo payment matches no order', [
+                'payment_id' => $payment['payment_id'] ?? null,
+                'checkout_session_id' => $payment['checkout_session_id'] ?? null,
+            ]);
+
+            return null;
+        }
+
+        $status = (string) ($payment['status'] ?? '');
+        $paymentId = (string) ($payment['payment_id'] ?? '');
+
+        if ($status === 'succeeded') {
+            if (!$this->paymentIsForOrder($payment, $order)) {
+                Logger::error('Dodo payment is not for the pack this order was for', [
+                    'payment_id' => $paymentId,
+                    'payment_order_id' => $order['id'],
+                ]);
+
+                return $order;
+            }
+
+            $this->confirmOrder($order, $paymentId);
+        } elseif (in_array($status, ['failed', 'cancelled'], true)) {
+            $reason = 'Payment ' . $status;
+            $detail = trim((string) ($payment['error_message'] ?? ''));
+
+            $this->failOrder((int) $order['id'], $detail !== '' ? $reason . ': ' . $detail : $reason);
+        }
+
+        return PaymentOrder::find((int) $order['id']) ?? $order;
+    }
+
+    /**
+     * "Check with Dodo" on the admin Orders page: asks Dodo about an order
+     * that was never confirmed and settles it.
+     *
+     * @param array<string, mixed> $order
+     * @return string what Dodo said, for the admin
+     */
+    public function recheckOrder(array $order): string
+    {
+        $reference = (string) ($order['cf_payment_id'] ?? '');
+        $dodo = new DodoPayments();
+        $paymentId = str_starts_with($reference, 'pay_') ? $reference : null;
+
+        if ($paymentId === null && str_starts_with($reference, 'cks_')) {
+            $session = $dodo->getCheckout($reference);
+            $paymentId = is_array($session) && !empty($session['payment_id']) ? (string) $session['payment_id'] : null;
+
+            if ($paymentId === null) {
+                return 'No payment has been made on this checkout yet.';
+            }
+        }
+
+        if ($paymentId === null) {
+            return 'This order never reached Dodo\'s checkout.';
+        }
+
+        $payment = $dodo->getPayment($paymentId);
+
+        if ($payment === null) {
+            return 'Dodo did not answer. Check the app log.';
+        }
+
+        $this->settlePayment($payment);
+
+        return 'Dodo says the payment is ' . ($payment['status'] ?? 'unknown') . '.';
+    }
+
+    /**
+     * @param array<string, mixed> $payment
+     * @return array<string, mixed>|null
+     */
+    private function orderForPayment(array $payment): ?array
+    {
+        $reference = $payment['metadata']['order_ref'] ?? null;
+
+        if (is_string($reference) && $reference !== '') {
+            $order = PaymentOrder::findByReference($reference);
+
+            if ($order !== null) {
+                return $order;
+            }
+        }
+
+        foreach (['checkout_session_id', 'payment_id'] as $key) {
+            if (!empty($payment[$key])) {
+                $order = PaymentOrder::findByPaymentReference((string) $payment[$key]);
+
+                if ($order !== null) {
+                    return $order;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The payment must be for the Dodo product of the pack the order was
+     * for, so a cheaper product can't be passed off as a bigger pack.
+     *
+     * @param array<string, mixed> $payment
+     * @param array<string, mixed> $order
+     */
+    private function paymentIsForOrder(array $payment, array $order): bool
+    {
+        $package = Package::find((int) $order['package_id']);
+        $productId = trim((string) ($package['dodo_product_id'] ?? ''));
+
+        foreach ((array) ($payment['product_cart'] ?? []) as $item) {
+            if (is_array($item) && ($item['product_id'] ?? null) === $productId && $productId !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The single idempotent "mark paid + grant credits" path, for a
      * provider's webhook and its return-page check alike: whichever arrives
      * first grants the credits, and the other does nothing.

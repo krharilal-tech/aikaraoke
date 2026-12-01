@@ -161,7 +161,7 @@
         </div>
 
         <div class="glass-card p-4 mb-4">
-          <h6 class="text-uppercase text-secondary small fw-bold mb-3">Payments</h6>
+          <h6 class="text-uppercase text-secondary small fw-bold mb-3">Payments (Dodo Payments)</h6>
 
           <div class="mb-0">
             <label class="form-label" for="payments_enabled">Credit purchases</label>
@@ -169,7 +169,30 @@
               <option value="0" <?= ($settings['payments_enabled'] ?? '0') !== '1' ? 'selected' : '' ?>>Off: pricing page shows "Online payment is being set up"</option>
               <option value="1" <?= ($settings['payments_enabled'] ?? '0') === '1' ? 'selected' : '' ?>>On: users can buy credit packs</option>
             </select>
-            <div class="form-text">Only turn this on once a payment provider is connected and active.</div>
+            <div class="form-text">Only turn this on once the Dodo keys below are set and the packs have Dodo product IDs (Admin → Packages).</div>
+          </div>
+
+          <div class="mt-3 mb-3">
+            <label class="form-label" for="dodo_mode">Dodo Payments mode</label>
+            <select class="form-control form-control-ak" id="dodo_mode" name="dodo_mode">
+              <option value="test" <?= ($settings['dodo_mode'] ?? 'test') !== 'live' ? 'selected' : '' ?>>Test mode (no real money)</option>
+              <option value="live" <?= ($settings['dodo_mode'] ?? 'test') === 'live' ? 'selected' : '' ?>>Live mode (real payments)</option>
+            </select>
+            <div class="form-text">Must match the keys below: test keys only work in test mode, live keys in live mode. Switching also needs the live products' IDs on Admin → Packages. In test mode only admins see Buy Now, so nobody can get real credits with a test card.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="DODO_API_KEY">Dodo API key</label>
+            <input type="password" class="form-control form-control-ak" id="DODO_API_KEY" name="DODO_API_KEY"
+                   placeholder="<?= $dodoApiKeySet ? '•••••••••••••••••••• (already set — leave blank to keep)' : '' ?>" autocomplete="off">
+            <div class="form-text">Dodo dashboard → Developer → API Keys.</div>
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label" for="DODO_WEBHOOK_SECRET">Dodo webhook secret</label>
+            <input type="password" class="form-control form-control-ak" id="DODO_WEBHOOK_SECRET" name="DODO_WEBHOOK_SECRET"
+                   placeholder="<?= $dodoWebhookSecretSet ? '•••••••••••••••••••• (already set — leave blank to keep)' : 'whsec_…' ?>" autocomplete="off">
+            <div class="form-text">Dodo dashboard → Developer → Webhooks: add an endpoint for <code><?= e(base_url('payments/webhook')) ?></code> with the payment events, then copy its signing secret here.</div>
           </div>
 
         </div>

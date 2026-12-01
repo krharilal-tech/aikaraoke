@@ -33,6 +33,7 @@
             <th>Credits</th>
             <th>Price (₹)</th>
             <th>Sort order</th>
+            <th>Dodo product ID</th>
             <th>Status</th>
             <th></th>
           </tr>
@@ -53,6 +54,10 @@
               </td>
               <td style="min-width:100px;">
                 <input type="number" form="<?= e($saveForm) ?>" name="sort_order" class="form-control form-control-sm" value="<?= (int) $package['sort_order'] ?>">
+              </td>
+              <td style="min-width:230px;">
+                <input type="text" form="<?= e($saveForm) ?>" name="dodo_product_id" class="form-control form-control-sm font-monospace"
+                       value="<?= e($package['dodo_product_id'] ?? '') ?>" placeholder="pdt_…" autocomplete="off" spellcheck="false">
               </td>
               <td>
                 <span class="badge text-bg-<?= (int) $package['is_active'] === 1 ? 'success' : 'secondary' ?>">
@@ -89,11 +94,15 @@
         <label class="form-label small">Price (₹)</label>
         <input type="number" name="price_inr" class="form-control form-control-sm" step="0.01" min="0.01" required>
       </div>
-      <div class="col-md-2">
+      <div class="col-md-1">
         <label class="form-label small">Sort order</label>
         <input type="number" name="sort_order" class="form-control form-control-sm" value="0">
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
+        <label class="form-label small">Dodo product ID</label>
+        <input type="text" name="dodo_product_id" class="form-control form-control-sm font-monospace" placeholder="pdt_…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="col-md-2">
         <button type="submit" class="gradient-btn btn btn-sm w-100"><i class="bi bi-plus-lg me-1"></i>Add Package</button>
       </div>
     </form>

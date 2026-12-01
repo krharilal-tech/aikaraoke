@@ -29,6 +29,17 @@ final class PaymentOrder extends Model
     }
 
     /**
+     * By the payment provider's reference: its checkout session id until
+     * the payment is made, then its payment id.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function findByPaymentReference(string $reference): ?array
+    {
+        return static::firstWhere(['cf_payment_id' => $reference]);
+    }
+
+    /**
      * The user's recent "Buy Now" order for this package that hasn't gone on
      * to pay yet, so clicking Buy Now again doesn't add another row.
      *

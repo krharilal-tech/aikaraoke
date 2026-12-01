@@ -72,6 +72,12 @@ $statusInfo = [
               <td class="text-nowrap">₹<?= number_format((float) $order['amount_inr'], 2) ?></td>
               <td>
                 <span class="badge <?= e($badge) ?>" title="<?= e($help) ?>"><?= e($label) ?></span>
+                <?php if (in_array($order['status'], ['created', 'failed'], true)): ?>
+                  <form method="post" action="<?= e(base_url('admin/orders/' . $order['id'] . '/check')) ?>" class="mt-1">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2 small">Check with Dodo</button>
+                  </form>
+                <?php endif; ?>
               </td>
               <td class="small text-secondary">
                 <code><?= e($order['cf_order_id']) ?></code>
