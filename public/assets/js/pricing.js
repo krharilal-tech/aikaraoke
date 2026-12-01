@@ -8,7 +8,7 @@
   const $confirmBtn = $('#buyPackageConfirmBtn');
 
   let selectedPackageId = null;
-  // The order "Buy Now" recorded, moved on to Cashfree at checkout.
+  // The order "Buy Now" recorded, moved on to the payment page at checkout.
   let startedOrderId = null;
   const bsModal = $modal.length ? new bootstrap.Modal($modal[0]) : null;
 
@@ -67,23 +67,14 @@
       dataType: 'json',
     })
       .done(function (response) {
-        if (!response || !response.success || !response.payment_session_id) {
+        // The payment provider's checkout page, once one is connected.
+        if (!response || !response.success || !response.checkout_url) {
           showError((response && response.message) || 'Could not start the payment. Please try again.');
           $confirmBtn.prop('disabled', false).text('Continue to Payment');
           return;
         }
 
-        if (typeof Cashfree !== 'function') {
-          showError('The payment page could not load. Please refresh and try again.');
-          $confirmBtn.prop('disabled', false).text('Continue to Payment');
-          return;
-        }
-
-        const cashfree = Cashfree({ mode: response.cashfree_mode });
-        cashfree.checkout({
-          paymentSessionId: response.payment_session_id,
-          redirectTarget: '_self',
-        });
+        window.location.href = response.checkout_url;
       })
       .fail(function (xhr) {
         const message = (xhr.responseJSON && xhr.responseJSON.message) || 'Could not start the payment. Please try again.';

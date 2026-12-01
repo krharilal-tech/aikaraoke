@@ -11,8 +11,8 @@ $faqs = [
         'a' => 'It’s a tool that turns an ordinary song into a karaoke track or video using AI: a source-separation model removes the vocals, speech recognition finds and times the lyrics, and the result is rendered as a video you can sing along to.',
     ],
     [
-        'q' => 'Can KaraokAI turn a YouTube song into karaoke?',
-        'a' => 'Yes — that’s how it works. You paste a YouTube link and KaraokAI does the rest. The <a href="' . e(base_url('youtube-to-karaoke')) . '">YouTube to karaoke guide</a> walks through each step with what to expect.',
+        'q' => 'Can I make karaoke from my own songs?',
+        'a' => 'Yes — that’s how it works. Upload an audio or video file of a song you have the right to use, and KaraokAI does the rest: vocals removed, lyrics timed, video rendered.',
     ],
     [
         'q' => 'Can AI remove vocals from a song?',
@@ -36,7 +36,7 @@ $faqs = [
     ],
     [
         'q' => 'What audio or video formats are supported?',
-        'a' => 'Input is a YouTube link (regular, youtu.be, Shorts or YouTube Music) for a song up to ' . $maxDurationMinutes . ' minutes long; uploading your own audio files isn’t supported yet. Output is an MP4 video (1080p, H.264 with AAC audio).',
+        'a' => 'Input is an audio or video file up to 200 MB — MP3, WAV, FLAC, M4A, MP4 and most other formats — for a song up to ' . $maxDurationMinutes . ' minutes long. You can also link a video you have the right to use. Output is an MP4 video (1080p, H.264 with AAC audio).',
     ],
 ];
 ?>
@@ -90,7 +90,7 @@ $faqs = [
             <div class="glass-card h-100 p-4">
               <h3 class="h6 text-uppercase text-secondary fw-bold mb-3">What you do</h3>
               <ol class="mb-0">
-                <li class="mb-2">Enter a YouTube URL</li>
+                <li class="mb-2">Upload your song (audio or video file)</li>
                 <li class="mb-2">Optionally choose the song’s language</li>
                 <li>Preview and download the video</li>
               </ol>
@@ -110,10 +110,7 @@ $faqs = [
           </div>
         </div>
         <div class="row g-4 mt-1">
-          <div class="col-md-6">
-            <?= partial('partials/seo/screenshot', ['file' => 'youtube-url-input.webp', 'alt' => 'KaraokAI generator form with the YouTube URL field and Generate Karaoke button', 'caption' => 'Start with a YouTube link.', 'icon' => 'bi-link-45deg']) ?>
-          </div>
-          <div class="col-md-6">
+          <div class="col-md-8 mx-auto">
             <?= partial('partials/seo/screenshot', ['file' => 'karaoke-video-preview.webp', 'alt' => 'Finished karaoke video with highlighted lyrics in the KaraokAI player', 'caption' => 'Finish with a karaoke video you can preview and download.', 'icon' => 'bi-play-btn']) ?>
           </div>
         </div>
@@ -124,8 +121,8 @@ $faqs = [
 
         <h3 class="mt-4">Add Your Song</h3>
         <p>
-          You give KaraokAI a YouTube link to the song (up to <?= $maxDurationMinutes ?> minutes). Only the audio is
-          downloaded — the original video isn’t used. Picking the language (Tamil, Malayalam, Hindi or English) helps
+          You upload the song as an audio or video file (up to <?= $maxDurationMinutes ?> minutes, 200 MB). Only the
+          audio is used — if you upload a video, its picture is ignored. Picking the language (Tamil, Malayalam, Hindi or English) helps
           the lyric stages; auto-detect is there if you’re unsure.
         </p>
 
@@ -173,7 +170,7 @@ $faqs = [
               ['bi-music-note-beamed', 'The original arrangement', 'You sing over the real recording, not a cover — useful for songs that were never released as karaoke.'],
               ['bi-card-text', 'Timing done for you', 'Automatic timing instead of nudging subtitle timestamps one by one.'],
               ['bi-image', 'Background included', 'A background image with a slow pan-and-zoom is added for you, so there’s nothing to design.'],
-              ['bi-people', 'Simple enough for anyone', 'If you can copy a YouTube link, you can make a karaoke video.'],
+              ['bi-people', 'Simple enough for anyone', 'If you can upload a file, you can make a karaoke video.'],
           ] as [$icon, $title, $text]): ?>
             <div class="col-sm-6 col-lg-4">
               <div class="glass-card h-100 p-3">
@@ -199,7 +196,7 @@ $faqs = [
               <tr><th scope="row">Video editing</th><td>Assembled in a video editor, then exported</td><td>Rendered automatically to MP4</td></tr>
               <tr><th scope="row">Background</th><td>Sourced or designed separately</td><td>Added automatically</td></tr>
               <tr><th scope="row">Processing time</th><td>Often hours of manual work per song</td><td>Automated; depends on song length and server load</td></tr>
-              <tr><th scope="row">Technical skill</th><td>Audio and video editing experience</td><td>None — paste a link</td></tr>
+              <tr><th scope="row">Technical skill</th><td>Audio and video editing experience</td><td>None — upload a file</td></tr>
               <tr><th scope="row">Control</th><td>Full control over every detail</td><td>Language and karaoke/lyric-video mode; the rest is automatic</td></tr>
             </tbody>
           </table>
@@ -217,12 +214,12 @@ $faqs = [
           <li><strong>Home users</strong> setting up a karaoke night on the living-room TV.</li>
           <li><strong>Musicians and vocal students</strong> who need an instrumental with the words on screen to practise with.</li>
           <li><strong>Karaoke hosts and DJs</strong> preparing requested songs ahead of an event.</li>
-          <li><strong>YouTube creators</strong> making sing-along content (with the appropriate rights to the music).</li>
+          <li><strong>Musicians and creators</strong> making sing-along versions of their own songs or music they’ve licensed.</li>
           <li><strong>Party and event organizers</strong> — weddings, office parties, family get-togethers.</li>
         </ul>
         <p>
-          If you already know which song you want, the quickest route is
-          <a href="<?= e(base_url('youtube-to-karaoke')) ?>">turning that YouTube song into karaoke</a> directly. If you
+          If you already have the song, the quickest route is to
+          <a href="<?= e(base_url('/')) ?>">upload it and generate your karaoke video</a> directly. If you
           care most about the finished video, see the <a href="<?= e(base_url('karaoke-video-maker')) ?>">karaoke video maker</a>,
           or compare approaches on the <a href="<?= e(base_url('karaoke-generator')) ?>">karaoke generator</a> page.
         </p>
@@ -232,7 +229,7 @@ $faqs = [
 
       <?= partial('partials/seo/cta', [
           'heading' => 'Create Your Karaoke Video',
-          'text' => 'Paste a YouTube link and let the AI karaoke maker handle the vocals, lyrics and video.',
+          'text' => 'Upload your song and let the AI karaoke maker handle the vocals, lyrics and video.',
           'button' => 'Try KaraokAI',
       ]) ?>
 

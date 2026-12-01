@@ -74,7 +74,7 @@ $faqs = [
           timing each line by ear.
         </p>
         <p>
-          KaraokAI builds the whole video for you from a YouTube link. The audio is separated, the lyrics are found
+          KaraokAI builds the whole video for you from a song you upload. The audio is separated, the lyrics are found
           and timed, a background is added, and everything is rendered into one MP4 file that’s ready
           to play.
         </p>
@@ -84,7 +84,7 @@ $faqs = [
         <h2 id="how-heading" class="seo-h2">How the Karaoke Video Maker Works</h2>
         <div class="row g-3">
           <?php foreach ([
-              ['Add your song', 'Paste a YouTube link to the song and, if you know it, choose its language.'],
+              ['Add your song', 'Upload the song as an audio or video file and, if you know it, choose its language.'],
               ['Remove vocals', 'AI stem separation (Demucs) splits the voice from the music.'],
               ['Generate and synchronize lyrics', 'Your pasted lyrics, or lyrics we find or transcribe, are timed automatically.'],
               ['Background', 'A background image is picked from our library and applied automatically.'],
@@ -103,8 +103,8 @@ $faqs = [
           <?php endforeach; ?>
         </div>
         <p class="mt-3">
-          For a closer walkthrough with what you’ll see at every stage, read
-          <a href="<?= e(base_url('youtube-to-karaoke')) ?>">how to turn a YouTube song into karaoke</a>.
+          For how each stage works under the hood, see the
+          <a href="<?= e(base_url('ai-karaoke-maker')) ?>">AI karaoke maker</a> guide.
         </p>
       </section>
 
@@ -186,7 +186,7 @@ $faqs = [
         <div class="glass-card table-responsive">
           <table class="table compare-table">
             <tbody>
-              <tr><th scope="row">Song input</th><td>YouTube link (youtube.com, youtu.be, Shorts, YouTube Music), up to <?= $maxDurationMinutes ?> minutes</td></tr>
+              <tr><th scope="row">Song input</th><td>Audio or video file (MP3, WAV, FLAC, M4A, MP4 and more), up to 200 MB and <?= $maxDurationMinutes ?> minutes</td></tr>
               <tr><th scope="row">Video output</th><td>MP4 · 1920×1080 · H.264 video · AAC audio</td></tr>
               <tr><th scope="row">Lyrics languages</th><td>Tamil, Malayalam, Hindi, English, auto-detect. Tamil timing is estimated rather than aligned.</td></tr>
             </tbody>
@@ -206,7 +206,7 @@ $faqs = [
 
       <?= partial('partials/seo/cta', [
           'heading' => 'Create Your Karaoke Video with KaraokAI',
-          'text' => 'One YouTube link in, one full-HD karaoke video out.',
+          'text' => 'One song in, one full-HD karaoke video out.',
           'button' => 'Create Karaoke Video',
       ]) ?>
 

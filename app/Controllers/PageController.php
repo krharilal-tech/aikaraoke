@@ -8,9 +8,8 @@ use App\Core\Controller;
 use App\Core\Request;
 
 /**
- * Static, no-DB pages — legal/compliance content required for payment
- * gateway (Cashfree) onboarding review, plus the Contact page it expects to
- * find linked from them.
+ * Static, no-DB pages — the legal/compliance content a payment provider's
+ * onboarding review looks for, plus the Contact page linked from them.
  */
 final class PageController extends Controller
 {

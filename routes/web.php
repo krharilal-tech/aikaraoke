@@ -42,7 +42,6 @@ $router->get('/admin/users', [AdminController::class, 'users']);
 $router->post('/admin/users/{id}/credits', [AdminController::class, 'adjustCredits']);
 $router->post('/admin/users/{id}/block', [AdminController::class, 'toggleBlock']);
 $router->get('/admin/orders', [AdminController::class, 'orders']);
-$router->post('/admin/orders/{id}/check', [AdminController::class, 'checkOrder']);
 $router->get('/admin/packages', [AdminController::class, 'packages']);
 $router->post('/admin/packages', [AdminController::class, 'createPackage']);
 $router->post('/admin/packages/{id}', [AdminController::class, 'updatePackage']);
@@ -53,11 +52,6 @@ $router->post('/settings', [SettingsController::class, 'update']);
 
 $router->post('/payments/{packageId}/start', [PaymentController::class, 'start']);
 $router->post('/payments/{packageId}/checkout', [PaymentController::class, 'checkout']);
-$router->get('/payments/return', [PaymentController::class, 'returnCallback']);
-// Called by Cashfree, not by a user's browser — authenticated via HMAC
-// signature instead of a session, see
-// PaymentController::requireCashfreeSignature().
-$router->post('/payments/webhook', [PaymentController::class, 'webhook'], auth: false);
 
 $router->get('/jobs', [JobController::class, 'index']);
 $router->post('/jobs', [JobController::class, 'create']);

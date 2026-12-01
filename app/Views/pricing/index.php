@@ -6,8 +6,8 @@
 
   <?php if (!$paymentsEnabled): ?>
     <div class="alert alert-warning text-center mx-auto mb-5" style="max-width: 640px;">
-      <strong>Payments coming soon.</strong> Credit packs can't be bought just yet.
-      Your free credit on signup works as usual.
+      <strong>Online payment is being set up.</strong> The karaoke maker is fully working, and every new
+      account gets a free karaoke video to try it. Credit packs can be bought here as soon as payment is live.
     </div>
   <?php endif; ?>
 
@@ -37,7 +37,7 @@
             <button type="button" class="buy-package-btn <?= $isPopular ? 'gradient-btn btn' : 'btn btn-outline-secondary' ?> w-100"
                     data-package-id="<?= (int) $package['id'] ?>" data-package-name="<?= e($package['name']) ?>">Buy Now</button>
           <?php else: ?>
-            <button type="button" class="btn btn-outline-secondary w-100" disabled>Coming soon</button>
+            <button type="button" class="btn btn-outline-secondary w-100" disabled>Payment being set up</button>
           <?php endif; ?>
         </div>
       </div>
@@ -58,9 +58,9 @@
       <div class="mb-0">
         <div class="fw-semibold">How do I pay?</div>
         <?php if ($paymentsEnabled): ?>
-          <p class="text-secondary small mb-0">Via Cashfree — UPI, cards, and netbanking are all supported.</p>
+          <p class="text-secondary small mb-0">Securely online, through our payment partner's checkout.</p>
         <?php else: ?>
-          <p class="text-secondary small mb-0">Online payments are coming soon. Until then, every new account gets a free karaoke on signup.</p>
+          <p class="text-secondary small mb-0">Online payment is being set up. Until it's live, every new account gets a free karaoke video on signup.</p>
         <?php endif; ?>
       </div>
     </div>
@@ -79,7 +79,7 @@
         <label class="form-label" for="buyPackagePhone">Phone number</label>
         <input type="tel" class="form-control form-control-ak" id="buyPackagePhone" maxlength="10"
                value="<?= e($userPhone ?? '') ?>" placeholder="10-digit mobile number">
-        <div class="form-text">Required by Cashfree to process the payment.</div>
+        <div class="form-text">So we can reach you if anything goes wrong with your order.</div>
         <div id="buyPackageError" class="text-danger small mt-2" style="display:none;"></div>
       </div>
       <div class="modal-footer">
@@ -89,7 +89,3 @@
     </div>
   </div>
 </div>
-
-<?php if ($paymentsEnabled): ?>
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
-<?php endif; ?>

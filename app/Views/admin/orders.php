@@ -2,9 +2,9 @@
 // Each status as the admin should read it: [label, badge classes, explanation].
 $statusInfo = [
     'started' => ['Clicked Buy Now', 'bg-secondary-subtle text-secondary-emphasis', "Opened the purchase box but didn't continue to payment."],
-    'created' => ['Not finished', 'bg-warning-subtle text-warning-emphasis', "Went to Cashfree's payment page but hasn't paid (yet)."],
+    'created' => ['Not finished', 'bg-warning-subtle text-warning-emphasis', "Went to the payment page but hasn't paid (yet)."],
     'paid' => ['Paid', 'bg-success-subtle text-success-emphasis', 'Payment received, credits added.'],
-    'failed' => ['Failed', 'bg-danger-subtle text-danger-emphasis', "The payment failed, was cancelled, or Cashfree couldn't create the order."],
+    'failed' => ['Failed', 'bg-danger-subtle text-danger-emphasis', "The payment failed or was cancelled."],
 ];
 ?>
 <section class="container py-5">
@@ -72,12 +72,6 @@ $statusInfo = [
               <td class="text-nowrap">₹<?= number_format((float) $order['amount_inr'], 2) ?></td>
               <td>
                 <span class="badge <?= e($badge) ?>" title="<?= e($help) ?>"><?= e($label) ?></span>
-                <?php if (in_array($order['status'], ['created', 'failed'], true)): ?>
-                  <form method="post" action="<?= e(base_url('admin/orders/' . $order['id'] . '/check')) ?>" class="mt-1">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2 small">Check with Cashfree</button>
-                  </form>
-                <?php endif; ?>
               </td>
               <td class="small text-secondary">
                 <code><?= e($order['cf_order_id']) ?></code>

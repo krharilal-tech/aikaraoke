@@ -22,8 +22,6 @@ final class SettingsController extends Controller
         'OPENAI_API_KEY',
         'MUSIXMATCH_API_KEY',
         'GENIUS_ACCESS_TOKEN',
-        'CASHFREE_APP_ID',
-        'CASHFREE_SECRET_KEY',
     ];
 
     /** Keys stored in the `settings` table, mapped to their sanitizer. */
@@ -44,7 +42,6 @@ final class SettingsController extends Controller
         'temp_storage_path',
         'youtube_cookies',
         'youtube_proxy',
-        'cashfree_env',
         'payments_enabled',
     ];
 
@@ -64,8 +61,6 @@ final class SettingsController extends Controller
             'openaiKeySet' => env('OPENAI_API_KEY', '') !== '',
             'musixmatchKeySet' => env('MUSIXMATCH_API_KEY', '') !== '',
             'geniusKeySet' => env('GENIUS_ACCESS_TOKEN', '') !== '',
-            'cashfreeAppIdSet' => env('CASHFREE_APP_ID', '') !== '',
-            'cashfreeSecretKeySet' => env('CASHFREE_SECRET_KEY', '') !== '',
             'flash' => flash_message('settings_status'),
         ]);
     }
@@ -101,10 +96,6 @@ final class SettingsController extends Controller
 
         if (isset($dbValues['transcription_language']) && !in_array($dbValues['transcription_language'], self::TRANSCRIPTION_LANGUAGES, true)) {
             $dbValues['transcription_language'] = 'auto';
-        }
-
-        if (isset($dbValues['cashfree_env']) && !in_array($dbValues['cashfree_env'], ['sandbox', 'production'], true)) {
-            $dbValues['cashfree_env'] = 'sandbox';
         }
 
         if (isset($dbValues['payments_enabled']) && $dbValues['payments_enabled'] !== '1') {

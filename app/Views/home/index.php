@@ -5,9 +5,9 @@
         <span class="badge rounded-pill badge-tint mb-3 px-3 py-2">
           <i class="bi bi-stars text-gradient me-1"></i> The Smarter Way to Make Karaoke Online
         </span>
-        <h1 class="hero-title mb-3">Turn any YouTube song<br>into a karaoke video.</h1>
+        <h1 class="hero-title mb-3">Turn your songs<br>into karaoke videos.</h1>
         <p class="hero-subtitle mb-4">
-          Paste a link or upload a song. We separate the vocals, sync the lyrics word-by-word, add a video
+          Upload a song. We separate the vocals, sync the lyrics word-by-word, add a video
           background, and render a studio-quality karaoke MP4 &mdash; no editing required.
         </p>
 
@@ -35,6 +35,7 @@
                   autocomplete="off"
                 >
               </div>
+              <div class="form-text mb-2">Only link videos you own or have permission to use.</div>
             </div>
 
             <div id="uploadPanel" class="mb-2" role="tabpanel">
@@ -136,10 +137,10 @@
           <h6 class="text-uppercase text-secondary small fw-bold mb-4">How it works</h6>
           <div class="d-flex flex-column gap-3">
             <div class="d-flex align-items-start gap-3">
-              <span class="step-icon"><i class="bi bi-link-45deg"></i></span>
+              <span class="step-icon"><i class="bi bi-upload"></i></span>
               <div>
-                <div class="fw-semibold">1. Paste a link or upload a song</div>
-                <div class="text-secondary small">A YouTube link, or an audio or video file of your own.</div>
+                <div class="fw-semibold">1. Upload your song</div>
+                <div class="text-secondary small">An audio or video file you have the right to use.</div>
               </div>
             </div>
             <div class="d-flex align-items-start gap-3">

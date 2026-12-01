@@ -12,7 +12,7 @@ $faqs = [
     ],
     [
         'q' => 'Can it generate karaoke for songs that have no karaoke version?',
-        'a' => 'Yes — that’s the main reason to use one. As long as the song is on YouTube and under ' . $maxDurationMinutes . ' minutes, KaraokAI can build a karaoke version from the original recording.',
+        'a' => 'Yes — that’s the main reason to use one. Upload a recording of any song you have the right to use, under ' . $maxDurationMinutes . ' minutes, and KaraokAI builds a karaoke version from it.',
     ],
     [
         'q' => 'Does it work for Tamil, Malayalam and Hindi songs?',
@@ -73,7 +73,7 @@ $faqs = [
         <div class="glass-card p-4">
           <ol class="flow-strip">
             <?php foreach ([
-                ['bi-link-45deg', 'Song input', 'You paste a YouTube link'],
+                ['bi-upload', 'Song input', 'You upload an audio or video file'],
                 ['bi-soundwave', 'Vocal separation', 'Demucs isolates the voice'],
                 ['bi-music-note-beamed', 'Instrumental track', 'Everything except the vocal'],
                 ['bi-card-text', 'Lyrics', 'Your pasted lyrics, lyrics databases or transcription'],
@@ -95,16 +95,17 @@ $faqs = [
         </p>
       </section>
 
-      <section class="seo-section" aria-labelledby="youtube-heading">
-        <h2 id="youtube-heading" class="seo-h2">Create Karaoke from YouTube</h2>
+      <section class="seo-section" aria-labelledby="upload-heading">
+        <h2 id="upload-heading" class="seo-h2">Create Karaoke from Your Own Songs</h2>
         <div class="glass-card tint-box p-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
-          <span class="step-icon"><i class="bi bi-youtube"></i></span>
+          <span class="step-icon"><i class="bi bi-upload"></i></span>
           <div class="flex-grow-1">
             <p class="mb-2">
-              YouTube is where most people already find their songs, so it’s the input KaraokAI uses. Paste the link of
-              the song’s video and the generator takes it from there.
+              Upload the song as an audio or video file — MP3, WAV, FLAC, M4A, MP4 and most other formats, up to
+              200 MB — and the generator takes it from there. Your own recordings, licensed tracks and public-domain
+              songs all work.
             </p>
-            <a href="<?= e(base_url('youtube-to-karaoke')) ?>" class="fw-semibold">See the full YouTube-to-karaoke walkthrough <i class="bi bi-arrow-right"></i></a>
+            <a href="<?= e(base_url('/')) ?>" class="fw-semibold">Upload a song <i class="bi bi-arrow-right"></i></a>
           </div>
         </div>
       </section>
@@ -127,7 +128,7 @@ $faqs = [
               <tr><th scope="col"></th><th scope="col">Traditional karaoke track</th><th scope="col">AI-generated with KaraokAI</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Song availability</th><td>Limited to the catalogue</td><td>Any song on YouTube up to <?= $maxDurationMinutes ?> minutes</td></tr>
+              <tr><th scope="row">Song availability</th><td>Limited to the catalogue</td><td>Any song you have the right to use, up to <?= $maxDurationMinutes ?> minutes</td></tr>
               <tr><th scope="row">Music</th><td>Studio re-recording of the backing</td><td>The original recording with the vocal removed</td></tr>
               <tr><th scope="row">Audio quality</th><td>Clean, purpose-made stems</td><td>Very good on most songs; faint vocal traces possible</td></tr>
               <tr><th scope="row">Lyrics and timing</th><td>Hand-made by the producer</td><td>Automatic; word-level except for Tamil, which is estimated</td></tr>

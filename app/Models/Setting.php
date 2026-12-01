@@ -31,7 +31,6 @@ final class Setting extends Model
         'temp_storage_path' => 'storage/jobs',
         'youtube_cookies' => '',
         'youtube_proxy' => '',
-        'cashfree_env' => 'sandbox',
         // Off until a payment gateway account is active: the pricing page
         // shows "Payments coming soon" instead of Buy Now.
         'payments_enabled' => '0',

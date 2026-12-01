@@ -24,7 +24,7 @@ $faqs = [
     ],
     [
         'q' => 'Can I remove vocals from any song?',
-        'a' => 'Any public YouTube video of a song up to ' . $maxDurationMinutes . ' minutes long, provided you have the right to use it for a personal karaoke track. Uploading your own audio files isn’t supported yet.',
+        'a' => 'An audio or video file of a song up to ' . $maxDurationMinutes . ' minutes long and 200 MB — MP3, WAV, FLAC, M4A, MP4 and most other formats — that you have the right to use.',
     ],
     [
         'q' => 'Do I need to install anything?',
@@ -74,7 +74,7 @@ $faqs = [
       <section class="seo-section" aria-labelledby="how-heading">
         <h2 id="how-heading" class="seo-h2">How KaraokAI Removes Vocals</h2>
         <ol>
-          <li class="mb-2"><strong>Audio in.</strong> The song’s audio stream is downloaded from the YouTube link you provide (the video itself isn’t needed).</li>
+          <li class="mb-2"><strong>Audio in.</strong> You upload the song as an audio or video file; if it’s a video, only its audio is used.</li>
           <li class="mb-2"><strong>Normalize.</strong> FFmpeg converts it to an uncompressed WAV file so the model gets consistent input.</li>
           <li class="mb-2"><strong>Separate.</strong> <strong>Demucs</strong>, an open-source separation model, runs in two-stem mode on a GPU and outputs a <em>vocals</em> stem and an <em>instrumental</em> stem.</li>
           <li><strong>Use both.</strong> The instrumental becomes the karaoke audio. The vocal stem is used to transcribe and time the lyrics — and is kept in the mix if you choose lyric-video mode.</li>
@@ -110,8 +110,8 @@ $faqs = [
           </ol>
         </div>
         <p class="mt-3">
-          See every stage of this, with what you’ll see on screen, in our guide to
-          <a href="<?= e(base_url('youtube-to-karaoke')) ?>">converting YouTube songs to karaoke</a>.
+          See how the separated tracks become a finished video in our guide to the
+          <a href="<?= e(base_url('karaoke-video-maker')) ?>">karaoke video maker</a>.
         </p>
       </section>
 
@@ -144,7 +144,7 @@ $faqs = [
               <tr><th scope="row">Effect on the music</th><td>Often thins out bass, drums and anything centred</td><td>Keeps the accompaniment largely intact</td></tr>
               <tr><th scope="row">Works on</th><td>Mainly older stereo mixes with a centred vocal</td><td>Most modern and older recordings</td></tr>
               <tr><th scope="row">Reverb and backing vocals</th><td>Usually left behind</td><td>Mostly removed; faint traces possible</td></tr>
-              <tr><th scope="row">Skill and software</th><td>A DAW and some audio knowledge</td><td>A browser and a YouTube link</td></tr>
+              <tr><th scope="row">Skill and software</th><td>A DAW and some audio knowledge</td><td>A browser and your song file</td></tr>
               <tr><th scope="row">Output</th><td>An audio file you edit further</td><td>A karaoke video with synced lyrics</td></tr>
             </tbody>
           </table>
@@ -155,7 +155,7 @@ $faqs = [
 
       <?= partial('partials/seo/cta', [
           'heading' => 'Remove the Vocals and Start Singing',
-          'text' => 'Paste a YouTube link — KaraokAI separates the vocals and builds the karaoke video for you.',
+          'text' => 'Upload your song — KaraokAI separates the vocals and builds the karaoke video for you.',
           'button' => 'Try KaraokAI',
       ]) ?>
 

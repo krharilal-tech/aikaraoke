@@ -23,6 +23,9 @@ return [
         ],
         'youtube-to-karaoke' => [
             'path' => 'youtube-to-karaoke',
+            // Still served, but not linked from the "Explore" cards or the
+            // sitemap: uploading your own song is the main way in.
+            'listed' => false,
             'name' => 'YouTube to Karaoke',
             'blurb' => 'Turn a YouTube song into a karaoke video.',
             'icon' => 'bi-youtube',

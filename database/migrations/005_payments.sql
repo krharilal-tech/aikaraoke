@@ -1,4 +1,4 @@
--- AI Karaoke Maker — Cashfree payment orders (purchasing credit packages)
+-- AI Karaoke Maker — payment orders (purchasing credit packages)
 -- Run manually against an already-installed database with:
 --   mysql -u root -p aikaraoke < database/migrations/005_payments.sql
 
@@ -6,7 +6,7 @@ SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------------------
 -- payment_orders — one row per checkout attempt, created before the user is
--- ever sent to Cashfree so the webhook (or the return-page fallback, see
+-- ever sent to the payment provider so its webhook (or the return-page fallback, see
 -- PaymentController) always has something to look up by cf_order_id. amount
 -- and credits are snapshotted from the package at purchase time so a later
 -- admin edit to a package's price/credits doesn't retroactively change what
@@ -40,7 +40,7 @@ ALTER TABLE `credits`
     ADD CONSTRAINT `credits_payment_order_id_fk` FOREIGN KEY (`payment_order_id`) REFERENCES `payment_orders` (`id`) ON DELETE SET NULL;
 
 -- ---------------------------------------------------------------------------
--- users — Cashfree's Orders API requires a customer phone number, which
+-- users — the payment provider required a customer phone number, which
 -- nothing in this app collects today. Captured once at first checkout
 -- (PaymentController::checkout()) and reused on later purchases.
 -- ---------------------------------------------------------------------------

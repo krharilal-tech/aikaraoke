@@ -3,7 +3,7 @@
     <div class="col-lg-9">
 
       <h1 class="fw-bold mb-2">Refund &amp; Cancellation Policy</h1>
-      <p class="text-secondary mb-5">Effective: 5 August 2026</p>
+      <p class="text-secondary mb-5">Effective: 1 December 2026</p>
 
       <div class="glass-card p-4 p-md-5">
         <p>
@@ -33,8 +33,8 @@
           for a refund of the remaining credits.</p>
 
         <h5 class="fw-bold mt-4">5. How refunds are processed</h5>
-        <p>Approved refunds are issued to your original payment method via Cashfree Payments, and typically appear
-          within 5–7 business days, depending on your bank or card issuer.</p>
+        <p>Approved refunds are issued to your original payment method through our payment provider, and
+          typically appear within 5–7 business days, depending on your bank or card issuer.</p>
 
         <h5 class="fw-bold mt-4">6. Billing &amp; refund queries</h5>
         <p class="mb-0">

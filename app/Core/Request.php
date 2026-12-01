@@ -36,8 +36,8 @@ final class Request
 
         if (str_contains($contentType, 'application/json')) {
             // Cached rather than re-read: php://input is only reliably
-            // readable once, and a webhook signature check (e.g.
-            // PaymentController's Cashfree verification) needs these exact
+            // readable once, and a webhook signature check (e.g. a payment
+            // provider's webhook) needs these exact
             // bytes — re-serializing the decoded array below isn't
             // guaranteed byte-identical to what the sender actually signed
             // (key order/whitespace can differ).

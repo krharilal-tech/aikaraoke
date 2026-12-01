@@ -10,9 +10,9 @@ final class PaymentOrder extends Model
 {
     protected static string $table = 'payment_orders';
 
-    /** The user clicked "Buy Now" but hasn't gone on to Cashfree yet. */
+    /** The user clicked "Buy Now" but hasn't gone on to pay yet. */
     public const STATUS_STARTED = 'started';
-    /** Sent to Cashfree's checkout; waiting for the payment's outcome. */
+    /** Sent to the payment page; waiting for the payment's outcome. */
     public const STATUS_CREATED = 'created';
     public const STATUS_PAID = 'paid';
     public const STATUS_FAILED = 'failed';
@@ -23,14 +23,14 @@ final class PaymentOrder extends Model
     /**
      * @return array<string, mixed>|null
      */
-    public static function findByCfOrderId(string $cfOrderId): ?array
+    public static function findByReference(string $reference): ?array
     {
-        return static::firstWhere(['cf_order_id' => $cfOrderId]);
+        return static::firstWhere(['cf_order_id' => $reference]);
     }
 
     /**
      * The user's recent "Buy Now" order for this package that hasn't gone on
-     * to Cashfree yet, so clicking Buy Now again doesn't add another row.
+     * to pay yet, so clicking Buy Now again doesn't add another row.
      *
      * @return array<string, mixed>|null
      */
@@ -49,7 +49,7 @@ final class PaymentOrder extends Model
      * Marks the order paid unless it already is. Returns whether this call
      * did it, so credits are granted exactly once even when the webhook and
      * the return page race. An order marked failed can still become paid:
-     * a Cashfree order allows another try after a failed payment.
+     * a buyer can try again after a failed payment.
      */
     public static function markPaid(int $id, string $cfPaymentId): bool
     {

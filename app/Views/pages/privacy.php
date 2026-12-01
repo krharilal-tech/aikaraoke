@@ -3,12 +3,12 @@
     <div class="col-lg-9">
 
       <h1 class="fw-bold mb-2">Privacy Policy</h1>
-      <p class="text-secondary mb-5">Effective: 5 August 2026</p>
+      <p class="text-secondary mb-5">Effective: 1 December 2026</p>
 
       <div class="glass-card p-4 p-md-5">
         <p>
-          Karaokai ("Karaokai", "we", "us", "our") operates karaokai.in (the "Service"), which turns a YouTube video
-          into a karaoke video with the vocals removed and synchronized lyrics. This policy explains what
+          Karaokai ("Karaokai", "we", "us", "our") operates karaokai.in (the "Service"), which turns a song you
+          provide into a karaoke video with the vocals removed and synchronized lyrics. This policy explains what
           information we collect, how we use it, and who we share it with.
         </p>
 
@@ -17,16 +17,18 @@
           securely hashed password (we never store your password in plain text). If you use "Sign in with Google"
           instead, Google shares your email, name, and a unique account identifier with us — we never see or store
           your Google password.</p>
-        <p><strong>Video processing data.</strong> The YouTube URL you submit, along with the video's title,
-          channel name, thumbnail, and duration, which we fetch to show you progress while your karaoke video is
-          being generated.</p>
+        <p><strong>Songs you submit.</strong> The audio or video file you upload (or the video link, if you
+          choose to link one), along with its title, artist, and duration, which we use to make your karaoke video
+          and show its progress. <strong>Uploaded files are deleted as soon as your video is finished</strong> (or
+          the job fails).</p>
         <p><strong>Generated files.</strong> The separated audio, transcribed lyrics, AI-generated background
           images, and final karaoke video created for your job. These are stored to deliver your video and are
           <strong>automatically deleted 7 days</strong> after the job finishes — your job's title and status stay
           visible in "My Videos", but the files themselves are gone after that window.</p>
-        <p><strong>Payment information.</strong> Payments are processed directly by Cashfree Payments. Karaokai does
-          not receive or store your card number, UPI ID, or bank account details — Cashfree shares only the
-          transaction status and amount with us so we can credit your account.</p>
+        <p><strong>Payment information.</strong> Payments are processed by our third-party payment provider.
+          Karaokai does not receive or store your card number, UPI ID, or bank account details — the provider shares
+          only the order, its status and the amount with us so we can add the credits to your account. We also keep
+          the phone number you enter when buying, so we can contact you about that order.</p>
         <p><strong>Technical data.</strong> Your IP address is used briefly, in hashed form, purely to prevent abuse
           (for example, rate-limiting repeated login or sign-up attempts). We don't use it for tracking or
           profiling.</p>
@@ -49,10 +51,12 @@
           <li><strong>OpenAI</strong> — used for AI background image generation and lyric processing; receives song
             title and lyric text, not your account details</li>
           <li><strong>RunPod</strong> — runs the GPU processing (vocal removal, transcription, video rendering) on
-            our behalf; receives the YouTube URL and processing settings for your job, not your login credentials</li>
+            our behalf; receives your song (or its link) and processing settings for your job, not your login
+            credentials</li>
           <li><strong>LRCLIB, Musixmatch, Genius</strong> — looked up by song title/artist to find existing lyrics
             before falling back to AI transcription; no personal data is sent</li>
-          <li><strong>Cashfree Payments</strong> — processes your payment when you purchase credits</li>
+          <li><strong>Our payment provider</strong> — processes your payment when you buy credits, and receives the
+            details you enter at its checkout</li>
         </ul>
 
         <h5 class="fw-bold mt-4">4. Cookies</h5>

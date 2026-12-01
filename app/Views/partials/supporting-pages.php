@@ -15,8 +15,9 @@ $current = $current ?? null;
       <h2 id="explore-heading" class="fw-bold mb-2">Explore <?= e(config('seo_pages.brand')) ?></h2>
       <p class="text-secondary mb-0">Explore the different ways <?= e(config('seo_pages.brand')) ?> can help you create karaoke songs and videos with AI.</p>
     </div>
-    <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-5">
+    <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-4">
       <?php foreach (config('seo_pages.pages') as $slug => $item): ?>
+        <?php if (($item['listed'] ?? true) === false && $slug !== $current) { continue; } ?>
         <div class="col">
           <?php if ($slug === $current): ?>
             <div class="glass-card explore-card is-current h-100 p-3" aria-current="page">
