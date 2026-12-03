@@ -16,6 +16,7 @@ use App\Models\Credit;
 use App\Models\User;
 use App\Services\AdminNotifier;
 use App\Services\GoogleOAuthService;
+use App\Services\EmailVerification;
 use App\Services\SignupGuard;
 use Throwable;
 
@@ -92,12 +93,23 @@ final class AuthController extends Controller
             $this->renderRegisterError('An account with that email already exists. Try signing in instead.');
         }
 
-        $userId = (int) User::createUser($email, $password, 'user', $name);
-        Credit::grant($userId, self::SIGNUP_BONUS_CREDITS, Credit::REASON_SIGNUP_BONUS);
+        // The free credit waits until the emailed link is clicked
+        // (verifyEmail()), so an address the person can't read gets nothing.
+        $userId = (int) User::createUser($email, $password, 'user', $name, false);
+        $user = User::find($userId) ?? ['id' => $userId, 'email' => $email, 'name' => $name];
 
-        AdminNotifier::userRegistered($userId, $email, $name, 'password');
+        $sent = EmailVerification::send($user);
+
+        AdminNotifier::userRegistered($userId, $email, $name, 'password (email not yet confirmed)');
 
         Auth::login($userId);
+
+        Session::flash('account_status', [
+            'type' => $sent ? 'success' : 'warning',
+            'message' => $sent
+                ? 'Almost done! We sent a link to ' . $email . '. Click it to confirm your email and get your free karaoke video.'
+                : 'Your account is created, but we couldn\'t send the confirmation email. Use "Resend" in the banner above, or contact support.',
+        ]);
 
         $this->redirect($this->resolveNext((string) $request->input('next', '')));
     }
@@ -162,6 +174,13 @@ final class AuthController extends Controller
 
             if ($existingByEmail !== null) {
                 User::linkGoogleId((int) $existingByEmail['id'], $profile['google_id']);
+
+                // Google has confirmed this address, so an unconfirmed
+                // email sign-up is confirmed now, with its free credit.
+                if (User::markEmailVerified((int) $existingByEmail['id'])) {
+                    Credit::grant((int) $existingByEmail['id'], self::SIGNUP_BONUS_CREDITS, Credit::REASON_SIGNUP_BONUS);
+                }
+
                 $user = User::find((int) $existingByEmail['id']);
             } else {
                 $userId = (int) User::createGoogleUser($profile['email'], $profile['google_id'], $profile['name']);
@@ -193,6 +212,70 @@ final class AuthController extends Controller
         Session::remove('_google_oauth_next');
 
         $this->redirect($this->resolveNext($next));
+    }
+
+    /**
+     * The "Confirm my email" link. Works whether or not the person is signed
+     * in on this browser; the free credit is granted the first time only.
+     */
+    public function verifyEmail(Request $request): void
+    {
+        $user = User::find(Sanitizer::int($request->input('u', 0)));
+        $expires = Sanitizer::int($request->input('x', 0));
+        $signature = (string) $request->input('s', '');
+
+        if ($user !== null && User::emailIsVerified($user)) {
+            $flash = ['type' => 'success', 'message' => 'Your email is already confirmed.'];
+        } elseif ($user === null || !EmailVerification::linkIsValid($user, $expires, $signature)) {
+            $flash = [
+                'type' => 'danger',
+                'message' => EmailVerification::linkHasExpired($expires)
+                    ? 'That confirmation link has expired. Sign in and use "Resend" to get a new one.'
+                    : 'That confirmation link isn\'t valid. Sign in and use "Resend" to get a new one.',
+            ];
+        } else {
+            if (User::markEmailVerified((int) $user['id'])) {
+                Credit::grant((int) $user['id'], self::SIGNUP_BONUS_CREDITS, Credit::REASON_SIGNUP_BONUS);
+            }
+
+            $flash = ['type' => 'success', 'message' => 'Email confirmed! Your free karaoke video credit has been added.'];
+        }
+
+        Session::flash('account_status', $flash);
+        $this->redirect(base_url(Auth::check() ? '/' : 'login'));
+    }
+
+    /**
+     * "Resend" in the unconfirmed-email banner.
+     */
+    public function resendVerification(Request $request): void
+    {
+        $this->requireCsrf($request);
+
+        $user = User::find((int) Auth::id());
+
+        if ($user === null || User::emailIsVerified($user)) {
+            $this->redirect(base_url('/'));
+        }
+
+        if (RateLimiter::tooManyAttempts('verify-resend:' . $user['id'], 3, 900)) {
+            Session::flash('account_status', [
+                'type' => 'warning',
+                'message' => 'We\'ve sent a few already. Please check your inbox and spam folder, or try again in 15 minutes.',
+            ]);
+            $this->redirect(base_url('/'));
+        }
+
+        $sent = EmailVerification::send($user);
+
+        Session::flash('account_status', [
+            'type' => $sent ? 'success' : 'danger',
+            'message' => $sent
+                ? 'Sent! Check ' . $user['email'] . ' (and the spam folder) for the confirmation link.'
+                : 'We couldn\'t send the email just now. Please try again later or contact support.',
+        ]);
+
+        $this->redirect(base_url('/'));
     }
 
     public function login(Request $request): void

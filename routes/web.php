@@ -22,6 +22,8 @@ $router->post('/register', [AuthController::class, 'register'], auth: false);
 $router->get('/auth/google', [AuthController::class, 'redirectToGoogle'], auth: false);
 $router->get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'], auth: false);
 $router->post('/logout', [AuthController::class, 'logout']);
+$router->get('/verify-email', [AuthController::class, 'verifyEmail'], auth: false);
+$router->post('/verify-email/resend', [AuthController::class, 'resendVerification']);
 
 $router->get('/', [HomeController::class, 'index'], auth: false);
 $router->get('/pricing', [HomeController::class, 'pricing'], auth: false);

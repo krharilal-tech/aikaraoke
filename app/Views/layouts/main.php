@@ -62,6 +62,26 @@
 </div>
 <?php endif; ?>
 
+<?php
+$accountFlash = flash_message('account_status');
+$currentUser = \App\Core\Auth::check() ? \App\Models\User::find((int) \App\Core\Auth::id()) : null;
+?>
+<?php if ($accountFlash): ?>
+<div class="alert alert-<?= e(in_array($accountFlash['type'], ['success', 'warning', 'danger'], true) ? $accountFlash['type'] : 'info') ?> rounded-0 text-center mb-0 py-2" role="status">
+  <?= e($accountFlash['message']) ?>
+</div>
+<?php endif; ?>
+<?php if ($currentUser !== null && !\App\Models\User::emailIsVerified($currentUser)): ?>
+<div class="alert alert-warning rounded-0 text-center mb-0 py-2" role="alert">
+  <i class="bi bi-envelope-exclamation me-1"></i>
+  Confirm your email to get your free karaoke video &mdash; we sent a link to <strong><?= e($currentUser['email']) ?></strong>.
+  <form method="post" action="<?= e(base_url('verify-email/resend')) ?>" class="d-inline">
+    <?= csrf_field() ?>
+    <button type="submit" class="btn btn-link alert-link p-0 align-baseline">Resend</button>
+  </form>
+</div>
+<?php endif; ?>
+
 <main class="app-main">
 <?= $content ?>
 </main>

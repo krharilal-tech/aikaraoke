@@ -14,6 +14,7 @@ use App\Core\Sanitizer;
 use App\Models\Credit;
 use App\Models\Job;
 use App\Models\Setting;
+use App\Models\User;
 use App\Models\Video;
 use App\Services\JobService;
 use Throwable;
@@ -61,6 +62,16 @@ final class JobController extends Controller
         $this->rateLimit($request, 'job_create', 10, 600);
 
         $userId = Auth::id();
+
+        $owner = $userId !== null ? User::find($userId) : null;
+
+        if ($owner !== null && !User::emailIsVerified($owner)) {
+            $this->json([
+                'success' => false,
+                'message' => 'Please confirm your email first: click the link we sent to ' . $owner['email']
+                    . '. Use "Resend" at the top of the page if you can\'t find it.',
+            ], 403);
+        }
 
         // 402 (not 422/403) so the frontend can tell "you're out of
         // credits, go buy more" apart from a validation or auth failure and

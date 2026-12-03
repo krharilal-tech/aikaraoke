@@ -34,14 +34,51 @@ final class User extends Model
         return password_verify($password, $user['password_hash']);
     }
 
-    public static function createUser(string $email, string $password, string $role = 'admin', ?string $name = null): string
-    {
-        return static::create([
+    /**
+     * $emailVerified false is for the public sign-up form only: the account
+     * gets its free credit once the emailed link is clicked. Left out of the
+     * insert otherwise, so the installer works on a database without the
+     * column (it defaults to verified).
+     */
+    public static function createUser(
+        string $email,
+        string $password,
+        string $role = 'admin',
+        ?string $name = null,
+        bool $emailVerified = true
+    ): string {
+        $data = [
             'email' => strtolower(trim($email)),
             'name' => $name,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'role' => $role,
-        ]);
+        ];
+
+        if (!$emailVerified) {
+            $data['email_verified'] = 0;
+        }
+
+        return static::create($data);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    public static function emailIsVerified(array $user): bool
+    {
+        return (int) ($user['email_verified'] ?? 1) === 1;
+    }
+
+    /**
+     * Marks the email verified. Returns whether this call did it, so the
+     * free credit that comes with verifying is granted only once.
+     */
+    public static function markEmailVerified(int $userId): bool
+    {
+        return static::db()->execute(
+            'UPDATE `users` SET `email_verified` = 1 WHERE `id` = ? AND `email_verified` = 0',
+            [$userId]
+        ) > 0;
     }
 
     /**

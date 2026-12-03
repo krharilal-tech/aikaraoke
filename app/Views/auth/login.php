@@ -6,6 +6,10 @@
         <h1 class="h4 fw-bold"><?= e(config('app.name')) ?></h1>
       </div>
       <div class="glass-card p-4 p-md-5">
+        <?php $accountFlash = flash_message('account_status'); ?>
+        <?php if ($accountFlash): ?>
+          <div class="alert alert-<?= e(in_array($accountFlash['type'], ['success', 'warning', 'danger'], true) ? $accountFlash['type'] : 'info') ?> small"><?= e($accountFlash['message']) ?></div>
+        <?php endif; ?>
         <?php if ($error): ?>
           <div class="alert alert-danger small"><?= e($error) ?></div>
         <?php endif; ?>

@@ -39,6 +39,9 @@
                 <?php else: ?>
                   <span class="badge bg-success-subtle text-success-emphasis">active</span>
                 <?php endif; ?>
+                <?php if (!\App\Models\User::emailIsVerified($user)): ?>
+                  <span class="badge bg-warning-subtle text-warning-emphasis" title="Signed up with email but hasn't clicked the confirmation link (no free credit yet)">email not confirmed</span>
+                <?php endif; ?>
               </td>
               <td class="text-secondary small"><?= e($user['created_at']) ?></td>
               <td class="fw-semibold"><?= (int) $user['balance'] ?></td>
