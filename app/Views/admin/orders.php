@@ -93,8 +93,7 @@ $statusInfo = [
   </div>
 
   <p class="text-secondary small mt-3 mb-0">
-    Phone numbers are the ones entered at checkout for that order. * marks older orders, or ones that never reached
-    checkout, showing the latest number on the account instead.
-    Times are the server's time.
+    Phone numbers are the ones buyers gave on the payment checkout, when they gave one. * marks orders
+    without one, showing the latest number on the account instead.
   </p>
 </section>

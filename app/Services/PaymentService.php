@@ -69,7 +69,7 @@ final class PaymentService
      *
      * @param array<string, mixed> $user a users row
      */
-    public function createCheckout(array $user, int $packageId, string $phone, ?int $startedOrderId): string
+    public function createCheckout(array $user, int $packageId, ?int $startedOrderId): string
     {
         $package = $this->activePackage($packageId);
         $productId = trim((string) ($package['dodo_product_id'] ?? ''));
@@ -81,7 +81,6 @@ final class PaymentService
         $userId = (int) $user['id'];
         $started = $startedOrderId !== null ? PaymentOrder::find($startedOrderId) : null;
         $order = [
-            'customer_phone' => $phone,
             'amount_inr' => $package['price_inr'],
             'credits' => $package['credits'],
             'status' => PaymentOrder::STATUS_CREATED,
@@ -147,6 +146,13 @@ final class PaymentService
 
         $status = (string) ($payment['status'] ?? '');
         $paymentId = (string) ($payment['payment_id'] ?? '');
+
+        // The phone number, if the buyer gave one on Dodo's checkout.
+        $phone = trim((string) ($payment['customer']['phone_number'] ?? ''));
+
+        if ($phone !== '' && empty($order['customer_phone'])) {
+            PaymentOrder::update((int) $order['id'], ['customer_phone' => mb_substr($phone, 0, 20)]);
+        }
 
         if ($status === 'succeeded') {
             if (!$this->paymentIsForOrder($payment, $order)) {

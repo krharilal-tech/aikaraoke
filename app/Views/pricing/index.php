@@ -11,6 +11,8 @@
     </div>
   <?php endif; ?>
 
+  <div id="buyError" class="alert alert-danger text-center mx-auto mb-4 d-none" style="max-width: 640px;" role="alert"></div>
+
   <div class="row g-4 justify-content-center">
     <div class="col-md-6 col-lg-3">
       <div class="glass-card p-4 h-100 text-center">
@@ -66,26 +68,3 @@
     </div>
   </div>
 </section>
-
-<div class="modal fade" id="buyPackageModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Confirm your purchase</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <p class="mb-3">Buying <strong id="buyPackageModalName"></strong>.</p>
-        <label class="form-label" for="buyPackagePhone">Phone number</label>
-        <input type="tel" class="form-control form-control-ak" id="buyPackagePhone" maxlength="10"
-               value="<?= e($userPhone ?? '') ?>" placeholder="10-digit mobile number">
-        <div class="form-text">So we can reach you if anything goes wrong with your order.</div>
-        <div id="buyPackageError" class="text-danger small mt-2" style="display:none;"></div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="gradient-btn btn" id="buyPackageConfirmBtn">Continue to Payment</button>
-      </div>
-    </div>
-  </div>
-</div>

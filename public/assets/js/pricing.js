@@ -1,23 +1,18 @@
 (function ($) {
   'use strict';
 
-  const $modal = $('#buyPackageModal');
-  const $modalName = $('#buyPackageModalName');
-  const $phone = $('#buyPackagePhone');
-  const $error = $('#buyPackageError');
-  const $confirmBtn = $('#buyPackageConfirmBtn');
-
-  let selectedPackageId = null;
-  // The order "Buy Now" recorded, moved on to the payment page at checkout.
-  let startedOrderId = null;
-  const bsModal = $modal.length ? new bootstrap.Modal($modal[0]) : null;
+  // Buy Now goes straight to the payment provider's checkout: the click is
+  // recorded first (admin Orders page and email), then the checkout is
+  // created for that order and the browser is sent there. The buyer's
+  // details are collected on the checkout page itself.
+  const $error = $('#buyError');
 
   function showError(message) {
-    $error.text(message).css('display', 'block');
+    $error.text(message).removeClass('d-none');
   }
 
-  function clearError() {
-    $error.text('').css('display', 'none');
+  function post(path, data) {
+    return $.ajax({ url: window.AK.baseUrl + path, method: 'POST', data: data || {}, dataType: 'json' });
   }
 
   $('.buy-package-btn').on('click', function () {
@@ -26,60 +21,33 @@
       return;
     }
 
-    selectedPackageId = $(this).data('package-id');
-    startedOrderId = null;
-    $modalName.text($(this).data('package-name'));
-    clearError();
+    const $btn = $(this);
+    const label = $btn.html();
+    const packageId = $btn.data('package-id');
 
-    // Records the click for the admin's Orders page. The box opens either
-    // way; without an id, checkout simply records a new order.
-    const packageId = selectedPackageId;
-    $.ajax({
-      url: window.AK.baseUrl + '/payments/' + packageId + '/start',
-      method: 'POST',
-      dataType: 'json',
-    }).done(function (response) {
-      if (response && response.success && packageId === selectedPackageId) {
-        startedOrderId = response.order_id;
-      }
-    });
+    $error.addClass('d-none');
+    $('.buy-package-btn').prop('disabled', true);
+    $btn.html('<span class="spinner-border spinner-border-sm me-2"></span>Opening checkout…');
 
-    if (bsModal) {
-      bsModal.show();
-    }
-  });
-
-  $confirmBtn.on('click', function () {
-    const phone = ($phone.val() || '').replace(/\D/g, '');
-
-    if (phone.length !== 10) {
-      showError('Please enter a valid 10-digit phone number.');
-      return;
+    function fail(xhr) {
+      const message = (xhr && xhr.responseJSON && xhr.responseJSON.message) || 'Could not start the payment. Please try again.';
+      showError(message);
+      $('.buy-package-btn').prop('disabled', false);
+      $btn.html(label);
     }
 
-    clearError();
-    $confirmBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Please wait…');
-
-    $.ajax({
-      url: window.AK.baseUrl + '/payments/' + selectedPackageId + '/checkout',
-      method: 'POST',
-      data: { phone: phone, order_id: startedOrderId || '' },
-      dataType: 'json',
-    })
-      .done(function (response) {
-        // The payment provider's checkout page, once one is connected.
+    // The click is still worth recording if that request fails; checkout
+    // then just records a new order.
+    post('/payments/' + packageId + '/start')
+      .then(function (response) { return (response && response.order_id) || ''; }, function () { return ''; })
+      .then(function (orderId) { return post('/payments/' + packageId + '/checkout', { order_id: orderId }); })
+      .then(function (response) {
         if (!response || !response.success || !response.checkout_url) {
-          showError((response && response.message) || 'Could not start the payment. Please try again.');
-          $confirmBtn.prop('disabled', false).text('Continue to Payment');
+          fail({ responseJSON: response });
           return;
         }
 
         window.location.href = response.checkout_url;
-      })
-      .fail(function (xhr) {
-        const message = (xhr.responseJSON && xhr.responseJSON.message) || 'Could not start the payment. Please try again.';
-        showError(message);
-        $confirmBtn.prop('disabled', false).text('Continue to Payment');
-      });
+      }, fail);
   });
 })(jQuery);

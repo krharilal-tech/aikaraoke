@@ -48,8 +48,9 @@ final class PaymentController extends Controller
     }
 
     /**
-     * "Continue to Payment" on the Pricing page (public/assets/js/pricing.js):
-     * creates the Dodo checkout and returns its URL for the browser to go to.
+     * Buy Now on the Pricing page (public/assets/js/pricing.js): creates the
+     * Dodo checkout and returns its URL for the browser to go to. The buyer's
+     * details are collected on Dodo's checkout page.
      */
     public function checkout(Request $request): void
     {
@@ -57,21 +58,10 @@ final class PaymentController extends Controller
         $this->requirePaymentsEnabled();
         $this->rateLimit($request, 'payment_checkout', 10, 600);
 
-        $userId = Auth::id();
-        $phone = preg_replace('/\D/', '', (string) $request->input('phone', '')) ?? '';
-
-        if (strlen($phone) !== 10) {
-            $this->json(['success' => false, 'message' => 'Please enter a valid 10-digit phone number.'], 422);
-        }
-
-        $user = User::find((int) $userId);
+        $user = User::find((int) Auth::id());
 
         if ($user === null) {
             $this->json(['success' => false, 'message' => 'Could not find your account.'], 404);
-        }
-
-        if ($user['phone'] !== $phone) {
-            User::update((int) $userId, ['phone' => $phone]);
         }
 
         try {
@@ -79,7 +69,6 @@ final class PaymentController extends Controller
             $checkoutUrl = $this->paymentService->createCheckout(
                 $user,
                 Sanitizer::int($request->param('packageId')),
-                $phone,
                 $startedOrderId > 0 ? $startedOrderId : null
             );
         } catch (Throwable $e) {
