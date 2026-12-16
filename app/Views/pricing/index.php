@@ -17,7 +17,7 @@
     <div class="col-md-6 col-lg-3">
       <div class="glass-card p-4 h-100 text-center">
         <h6 class="text-uppercase text-secondary small fw-bold mb-2">Free</h6>
-        <div class="display-6 fw-bold mb-1">₹0</div>
+        <div class="display-6 fw-bold mb-1" id="freePrice">₹0</div>
         <p class="text-secondary small mb-4">1 karaoke on signup</p>
         <a href="<?= e(base_url('register')) ?>" class="btn btn-outline-secondary w-100">Get Started</a>
       </div>
@@ -31,9 +31,13 @@
             <span class="badge rounded-pill badge-tint mb-2 align-self-center">Most Popular</span>
           <?php endif; ?>
           <h6 class="text-uppercase text-secondary small fw-bold mb-2"><?= e($package['name']) ?></h6>
-          <div class="display-6 fw-bold mb-1">₹<?= number_format((float) $package['price_inr'], 0) ?></div>
+          <div class="display-6 fw-bold mb-1" data-pack-price="<?= (int) $package['id'] ?>">₹<?= number_format((float) $package['price_inr'], 0) ?></div>
           <p class="text-secondary small mb-4">
-            <?= (int) $package['credits'] ?> karaokes &mdash; ₹<?= number_format((float) $package['price_inr'] / max((int) $package['credits'], 1), 1) ?> each
+            <?php if ((int) $package['credits'] === 1): ?>
+              1 karaoke
+            <?php else: ?>
+              <?= (int) $package['credits'] ?> karaokes &mdash; <span data-pack-each="<?= (int) $package['id'] ?>" data-credits="<?= (int) $package['credits'] ?>">₹<?= number_format((float) $package['price_inr'] / max((int) $package['credits'], 1), 1) ?></span> each
+            <?php endif; ?>
           </p>
           <?php if ($paymentsEnabled): ?>
             <button type="button" class="buy-package-btn <?= $isPopular ? 'gradient-btn btn' : 'btn btn-outline-secondary' ?> w-100"
@@ -45,6 +49,10 @@
       </div>
     <?php endforeach; ?>
   </div>
+
+  <p id="localPriceNote" class="text-secondary small text-center mt-4 mb-0 d-none">
+    Prices shown in your local currency. The final price depends on your billing country and is shown at checkout.
+  </p>
 
   <div class="row justify-content-center mt-5">
     <div class="col-lg-8">

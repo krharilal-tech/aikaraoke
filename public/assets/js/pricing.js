@@ -15,6 +15,53 @@
     return $.ajax({ url: window.AK.baseUrl + path, method: 'POST', data: data || {}, dataType: 'json' });
   }
 
+  // Visitors outside India see each pack in their own currency, as Dodo's
+  // checkout will show it. Anything unexpected leaves the INR prices alone.
+  function money(amount, price) {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: price.currency })
+      .format(amount / Math.pow(10, price.decimals));
+  }
+
+  function showLocalPrices() {
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    if (!timeZone || timeZone === 'Asia/Kolkata' || timeZone === 'Asia/Calcutta') {
+      return;
+    }
+
+    $.getJSON(window.AK.baseUrl + '/pricing/local', { tz: timeZone }).done(function (response) {
+      const prices = (response && response.prices) || {};
+      const $prices = $('[data-pack-price]');
+      const complete = $prices.length > 0 && $prices.toArray().every(function (el) {
+        return prices[$(el).data('pack-price')];
+      });
+
+      if (!complete) {
+        return;
+      }
+
+      $prices.each(function () {
+        const price = prices[$(this).data('pack-price')];
+        $(this).text(money(price.amount, price));
+      });
+
+      $('[data-pack-each]').each(function () {
+        const price = prices[$(this).data('pack-each')];
+        $(this).text(money(price.amount / $(this).data('credits'), price));
+      });
+
+      $('#freePrice').text(new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: prices[$prices.first().data('pack-price')].currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(0));
+      $('#localPriceNote').removeClass('d-none');
+    });
+  }
+
+  showLocalPrices();
+
   $('.buy-package-btn').on('click', function () {
     if (!window.AK.isAuthenticated) {
       window.location.href = window.AK.baseUrl + '/login?next=%2Fpricing';

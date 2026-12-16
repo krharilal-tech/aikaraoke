@@ -30,7 +30,8 @@
         <p>The Service works on a credit system: one credit generates one karaoke video. New accounts receive one
           free credit. Additional credits can be bought in one-time packs shown on the
           <a href="<?= e(base_url('pricing')) ?>">Pricing</a> page; there is no subscription, and credits do not
-          expire. Prices are shown in Indian Rupees and any applicable taxes are shown at checkout. Payments are
+          expire. Our prices are set in Indian Rupees; outside India they may be shown and charged in your local
+          currency. The final price, including any applicable taxes, is shown at checkout before you pay. Payments are
           processed securely by our third-party payment provider; we never see or store your full card or bank
           details.</p>
         <p>If a job fails due to a problem on our end, the credit used is automatically refunded to your account —

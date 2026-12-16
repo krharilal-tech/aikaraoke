@@ -47,6 +47,21 @@ final class DodoPayments
     }
 
     /**
+     * What one of this product would cost a buyer in this country. Creates
+     * nothing.
+     *
+     * @return array<string, mixed>|null including total_price (smallest
+     *         currency unit, tax included) and currency
+     */
+    public function previewCheckout(string $productId, string $country): ?array
+    {
+        return $this->request('POST', '/checkouts/preview', [
+            'product_cart' => [['product_id' => $productId, 'quantity' => 1]],
+            'billing_address' => ['country' => $country],
+        ], 8);
+    }
+
+    /**
      * @return array<string, mixed>|null the payment: payment_id, status,
      *         metadata, checkout_session_id, product_cart, total_amount, ...
      */
@@ -103,7 +118,7 @@ final class DodoPayments
      * @param array<string, mixed>|null $body
      * @return array<string, mixed>|null null on any transport/HTTP failure
      */
-    private function request(string $method, string $path, ?array $body = null): ?array
+    private function request(string $method, string $path, ?array $body = null, int $timeout = 20): ?array
     {
         $base = Setting::get('dodo_mode', 'test') === 'live' ? self::LIVE_URL : self::TEST_URL;
         $ch = curl_init($base . $path);
@@ -115,7 +130,7 @@ final class DodoPayments
                 'Accept: application/json',
             ],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 20,
+            CURLOPT_TIMEOUT => $timeout,
         ];
 
         if ($method === 'POST') {

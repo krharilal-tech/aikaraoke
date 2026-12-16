@@ -9,6 +9,7 @@ use App\Core\Controller;
 use App\Core\Request;
 use App\Models\Package;
 use App\Models\Setting;
+use App\Services\LocalPricing;
 
 final class HomeController extends Controller
 {
@@ -31,5 +32,19 @@ final class HomeController extends Controller
             'packages' => Package::activeOrdered(),
             'paymentsEnabled' => Setting::paymentsOpenTo(Auth::isAdmin()),
         ]);
+    }
+
+    /**
+     * Pack prices in the visitor's currency, for pricing.js to show in place
+     * of INR. No prices means "keep showing INR".
+     */
+    public function localPrices(Request $request): void
+    {
+        $country = LocalPricing::countryForTimeZone((string) $request->input('tz', ''));
+        $prices = $country !== null && Setting::paymentsOpenTo(Auth::isAdmin())
+            ? LocalPricing::forCountry($country, Package::activeOrdered())
+            : [];
+
+        $this->json(['success' => true, 'prices' => (object) $prices]);
     }
 }
