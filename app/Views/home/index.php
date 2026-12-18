@@ -80,7 +80,7 @@
               <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" id="useLyrics" aria-controls="lyricsPanel" aria-expanded="false">
                 <label class="form-check-label fw-semibold" for="useLyrics">
-                  Paste lyrics (optional) &mdash; more accurate for Indian languages
+                  Paste lyrics (optional) &mdash; more accurate for Indian and less common songs
                 </label>
               </div>
               <div class="form-text">Leave this off and we'll find the lyrics for you.</div>
@@ -105,7 +105,7 @@
                 <div class="d-flex justify-content-between gap-3 form-text">
                   <span>
                     One line per lyric line, with repeated lines written out each time. Tamil, Malayalam or Hindi
-                    script, or English letters, all work. An .lrc file with timestamps gives the most accurate timing.
+                    script, or English letters (including accents like é and ñ), all work. An .lrc file with timestamps gives the most accurate timing.
                   </span>
                   <span class="text-nowrap" id="lyricsCount">0 / 10,000</span>
                 </div>

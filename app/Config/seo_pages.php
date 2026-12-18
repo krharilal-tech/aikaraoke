@@ -19,7 +19,7 @@ return [
             'blurb' => 'Create karaoke videos with AI.',
             'icon' => 'bi-mic',
             'title' => 'AI Karaoke Maker – Create Karaoke Videos with AI | KaraokAI',
-            'description' => 'Create karaoke videos with AI using KaraokAI. Turn songs into karaoke tracks with separated vocals, synchronized lyrics and ready-made video backgrounds.',
+            'description' => 'Create karaoke videos with AI using KaraokAI. Turn songs into karaoke tracks with separated vocals, synchronized lyrics and ready-made video backgrounds, in Indian and many other languages.',
         ],
         'youtube-to-karaoke' => [
             'path' => 'youtube-to-karaoke',

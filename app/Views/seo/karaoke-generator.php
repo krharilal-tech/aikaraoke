@@ -16,7 +16,7 @@ $faqs = [
     ],
     [
         'q' => 'Does it work for Tamil, Malayalam and Hindi songs?',
-        'a' => 'Yes. Along with English, these are the languages KaraokAI supports for lyrics. When a song’s lyrics aren’t in any lyrics database, they’re transcribed from the vocals, with a dedicated speech model for Malayalam.',
+        'a' => 'Yes. KaraokAI supports Tamil, Malayalam, Hindi, English, Spanish, Portuguese, French, German, Italian, Indonesian, Malay and Filipino lyrics. When a song’s lyrics aren’t in any lyrics database, they’re transcribed from the vocals, with a dedicated speech model for Malayalam.',
     ],
     [
         'q' => 'Will the karaoke version sound exactly like the original without vocals?',
@@ -89,9 +89,8 @@ $faqs = [
           </ol>
         </div>
         <p class="mt-3">
-          The isolated vocal isn’t discarded: it’s what the lyrics are transcribed from and, in English, Hindi and Malayalam,
-          what each word is aligned against, so the highlighting follows the original singer. Tamil timing is estimated, so
-          it’s less precise.
+          The isolated vocal isn’t discarded: it’s what the lyrics are transcribed from and, in every supported language,
+          what each word is aligned against, so the highlighting follows the original singer.
         </p>
       </section>
 
@@ -131,8 +130,8 @@ $faqs = [
               <tr><th scope="row">Song availability</th><td>Limited to the catalogue</td><td>Any song you have the right to use, up to <?= $maxDurationMinutes ?> minutes</td></tr>
               <tr><th scope="row">Music</th><td>Studio re-recording of the backing</td><td>The original recording with the vocal removed</td></tr>
               <tr><th scope="row">Audio quality</th><td>Clean, purpose-made stems</td><td>Very good on most songs; faint vocal traces possible</td></tr>
-              <tr><th scope="row">Lyrics and timing</th><td>Hand-made by the producer</td><td>Automatic; word-level except for Tamil, which is estimated</td></tr>
-              <tr><th scope="row">Regional and older songs</th><td>Often missing</td><td>Supported for Tamil, Malayalam, Hindi and English lyrics</td></tr>
+              <tr><th scope="row">Lyrics and timing</th><td>Hand-made by the producer</td><td>Automatic and word by word</td></tr>
+              <tr><th scope="row">Regional and older songs</th><td>Often missing</td><td>Supported for Tamil, Malayalam, Hindi, English and eight more languages</td></tr>
               <tr><th scope="row">Wait time</th><td>Until someone produces it — maybe never</td><td>Generated when you ask</td></tr>
             </tbody>
           </table>

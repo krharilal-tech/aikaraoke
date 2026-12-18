@@ -28,7 +28,7 @@ $faqs = [
     ],
     [
         'q' => 'Which languages can the lyrics be in?',
-        'a' => 'Tamil, Malayalam, Hindi and English, or you can let KaraokAI auto-detect the language.',
+        'a' => 'Tamil, Malayalam, Hindi, English, Spanish, Portuguese, French, German, Italian, Indonesian, Malay and Filipino, or you can let KaraokAI auto-detect the language.',
     ],
     [
         'q' => 'Is there a watermark?',
@@ -119,7 +119,7 @@ $faqs = [
             <div class="glass-card h-100 p-4">
               <h3 class="h6 text-uppercase text-secondary fw-bold mb-3">You choose</h3>
               <ul class="check-list mb-0">
-                <li><strong>Song language</strong> — Tamil, Malayalam, Hindi, English or auto-detect. Picking it directly improves lyric accuracy.</li>
+                <li><strong>Song language</strong> — Tamil, Malayalam, Hindi, English, Spanish, French and more, or auto-detect. Picking it directly improves lyric accuracy.</li>
                 <li><strong>Karaoke or lyric video</strong> — remove the vocals for singing, or keep them for a sing-along lyric video.</li>
               </ul>
             </div>
@@ -129,7 +129,7 @@ $faqs = [
               <h3 class="h6 text-uppercase text-secondary fw-bold mb-3">Done automatically</h3>
               <ul class="check-list mb-0">
                 <li><strong>Background image</strong> picked for you, with a slow pan-and-zoom.</li>
-                <li><strong>Word-by-word highlighting</strong>, aligned to the original vocal in English, Hindi and Malayalam, and estimated for Tamil.</li>
+                <li><strong>Word-by-word highlighting</strong>, aligned to the original vocal.</li>
                 <li><strong>Full-HD output</strong> at 1920×1080.</li>
               </ul>
             </div>
@@ -171,7 +171,7 @@ $faqs = [
             <tbody>
               <tr><th scope="row">Instrumental</th><td>Source or create it separately</td><td>Separated from the song automatically</td></tr>
               <tr><th scope="row">Lyrics on screen</th><td>Type them into text layers or a subtitle file</td><td>Pasted by you, or found or transcribed for you</td></tr>
-              <tr><th scope="row">Word highlighting</th><td>Keyframe or time each word manually</td><td>Automatic; estimated for Tamil</td></tr>
+              <tr><th scope="row">Word highlighting</th><td>Keyframe or time each word manually</td><td>Automatic, word by word</td></tr>
               <tr><th scope="row">Background</th><td>Find footage or design one</td><td>Added automatically</td></tr>
               <tr><th scope="row">Export</th><td>Pick codecs and settings yourself</td><td>1080p MP4, ready to play</td></tr>
               <tr><th scope="row">Creative control</th><td>Unlimited — fonts, effects, layout</td><td>Fixed style; language and mode only</td></tr>
@@ -188,7 +188,7 @@ $faqs = [
             <tbody>
               <tr><th scope="row">Song input</th><td>Audio or video file (MP3, WAV, FLAC, M4A, MP4 and more), up to 200 MB and <?= $maxDurationMinutes ?> minutes</td></tr>
               <tr><th scope="row">Video output</th><td>MP4 · 1920×1080 · H.264 video · AAC audio</td></tr>
-              <tr><th scope="row">Lyrics languages</th><td>Tamil, Malayalam, Hindi, English, auto-detect. Tamil timing is estimated rather than aligned.</td></tr>
+              <tr><th scope="row">Lyrics languages</th><td>Tamil, Malayalam, Hindi, English, Spanish, Portuguese, French, German, Italian, Indonesian, Malay and Filipino, or auto-detect.</td></tr>
             </tbody>
           </table>
         </div>

@@ -20,7 +20,7 @@ $faqs = [
     ],
     [
         'q' => 'Can KaraokAI synchronize lyrics automatically?',
-        'a' => 'Yes. You can paste the lyrics yourself, or KaraokAI fetches them from lyrics databases or transcribes them from the vocals, and they’re timed automatically. The video highlights lyrics word by word. In English, Hindi and Malayalam, WhisperX aligns each word to the moment it’s sung; Tamil timing is estimated, so it’s less precise.',
+        'a' => 'Yes. You can paste the lyrics yourself, or KaraokAI fetches them from lyrics databases or transcribes them from the vocals, and they’re timed automatically. The video highlights lyrics word by word. Each word is aligned to the moment it’s sung, in Tamil, Malayalam, Hindi, English, Spanish, Portuguese, French, German, Italian, Indonesian, Malay and Filipino.',
     ],
     [
         'q' => 'Can I create a karaoke video?',
@@ -122,7 +122,7 @@ $faqs = [
         <h3 class="mt-4">Add Your Song</h3>
         <p>
           You upload the song as an audio or video file (up to <?= $maxDurationMinutes ?> minutes, 200 MB). Only the
-          audio is used — if you upload a video, its picture is ignored. Picking the language (Tamil, Malayalam, Hindi or English) helps
+          audio is used — if you upload a video, its picture is ignored. Picking the language (Tamil, Malayalam, Hindi, English, Spanish, French and more) helps
           the lyric stages; auto-detect is there if you’re unsure.
         </p>
 
@@ -137,9 +137,9 @@ $faqs = [
         <p>
           KaraokAI looks the song up in LRCLIB, Musixmatch and Genius. If none of them has it — common for regional
           and independent music — it transcribes the vocal stem with <strong>WhisperX</strong>, with a dedicated
-          model for Malayalam. For English, Hindi and Malayalam, WhisperX then performs forced alignment: matching each
-          written word to the audio so it gets its own start and end time. There’s no alignment model for Tamil yet, so
-          Tamil timing is estimated and less precise.
+          model for Malayalam. Then forced alignment matches each written word to the audio across the whole song, so
+          every word gets its own start and end time. Indian scripts are read as they are, and lyrics in English letters
+          — including Spanish, Portuguese, French, German, Italian, Indonesian, Malay and Filipino — work the same way.
         </p>
 
         <h3 class="mt-4">Get a Background</h3>

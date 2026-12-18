@@ -24,7 +24,8 @@
           Singers practising their own songs, bands and music teachers preparing backing tracks, choirs and churches
           singing hymns and public-domain songs, event hosts, and anyone with a song they have the right to use who
           wants a karaoke version without audio-editing skills. It works especially well for Indian languages —
-          Malayalam, Tamil and Hindi lyrics are shown in their own script.
+          Malayalam, Tamil and Hindi lyrics are shown in their own script — and also supports English, Spanish,
+          Portuguese, French, German, Italian, Indonesian, Malay and Filipino songs.
         </p>
 
         <h5 class="fw-bold mt-4">How it works, briefly</h5>
