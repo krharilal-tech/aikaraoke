@@ -143,6 +143,18 @@
   }
 
   // Empty when the option is off, so the job finds lyrics as before.
+  // Kept in sync with JobController::lyricsLookTooShort(): a pasted title
+  // instead of the lyrics made a video with four words in it (job 498).
+  function lyricsLookTooShort(text) {
+    const lines = text.split('\n')
+      .map(function (line) { return line.replace(/\[[^\]]*\]/g, '').trim(); })
+      .filter(function (line) { return line !== ''; });
+    const joined = lines.join(' ');
+    const words = joined.split(/\s+/).filter(Boolean).length;
+
+    return lines.length < 3 || (words < 15 && joined.length < 40);
+  }
+
   function pastedLyrics() {
     return $useLyrics.is(':checked') ? $lyrics.val().trim() : '';
   }
@@ -295,6 +307,11 @@
 
     if ($useLyrics.is(':checked') && !lyrics) {
       showLyricsError('Paste the lyrics or upload a file, or turn this option off.');
+      return;
+    }
+
+    if (lyrics && lyricsLookTooShort(lyrics)) {
+      showLyricsError('That looks like a title, not the full lyrics. Paste all the lyrics (one line per sung line), or turn this option off and we\'ll find them for you.');
       return;
     }
 

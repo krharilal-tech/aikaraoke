@@ -105,6 +105,10 @@ final class JobController extends Controller
             $this->json(['success' => false, 'message' => 'Lyrics can be at most 10,000 characters.'], 422);
         }
 
+        if ($lyrics !== null && self::lyricsLookTooShort($lyrics)) {
+            $this->json(['success' => false, 'message' => 'That looks like a title, not the full lyrics. Paste all the lyrics (one line per sung line), or turn this option off and we\'ll find them for you.'], 422);
+        }
+
         $maxSeconds = (int) Setting::get('max_video_length_seconds', '600');
 
         try {
@@ -196,6 +200,31 @@ final class JobController extends Controller
             'original_name' => $originalName,
             'extension' => $extension,
         ];
+    }
+
+    /**
+     * Pasted "lyrics" that are really just a title or a line: used as the
+     * whole song, they make a video with a few words in it (job 498).
+     * .lrc timestamps and tags don't count. The character test lets
+     * languages written without spaces through. Kept in sync with
+     * lyricsLookTooShort() in public/assets/js/home.js.
+     */
+    private static function lyricsLookTooShort(string $lyrics): bool
+    {
+        $lines = [];
+
+        foreach (preg_split('/\R/u', $lyrics) ?: [] as $line) {
+            $line = trim((string) preg_replace('/\[[^\]]*\]/u', '', $line));
+
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        $joined = implode(' ', $lines);
+        $words = count(preg_split('/\s+/u', $joined, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+
+        return count($lines) < 3 || ($words < 15 && mb_strlen($joined) < 40);
     }
 
     /** "200M" (php.ini shorthand) in bytes. */
