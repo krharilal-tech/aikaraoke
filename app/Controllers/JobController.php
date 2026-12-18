@@ -17,12 +17,11 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Video;
 use App\Services\JobService;
+use App\Services\Languages;
 use Throwable;
 
 final class JobController extends Controller
 {
-    /** Kept in sync with SettingsController::TRANSCRIPTION_LANGUAGES and the <select> in Views/home/index.php. */
-    private const LANGUAGES = ['auto', 'ta', 'ml', 'hi', 'en'];
 
     /** Kept in sync with the lyrics box's maxlength in Views/home/index.php. */
     private const MAX_LYRICS_LENGTH = 10000;
@@ -88,7 +87,7 @@ final class JobController extends Controller
         $language = (string) $request->input('language', 'auto');
         $upload = null;
 
-        if (!in_array($language, self::LANGUAGES, true)) {
+        if (!in_array($language, Languages::codes(), true)) {
             $language = 'auto';
         }
 

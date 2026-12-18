@@ -127,7 +127,40 @@ def select_device() -> str:
 # land on. Restricting the choice to languages this app actually supports
 # (rather than letting Whisper pick its single best guess out of the ~99 it
 # knows) is most of what makes auto-detect reliable in practice.
-CANDIDATE_LANGUAGES = ["ta", "ml", "hi", "en"]
+CORE_LANGUAGES = ["ta", "ml", "hi", "en"]
+
+# Spanish, Portuguese, Filipino, Indonesian, Malay, French, German, Italian.
+# Only chosen when the audio is clearly one of them (see below), so adding
+# them can't pull a Tamil or Malayalam song onto the wrong language.
+WORLD_LANGUAGES = ["es", "pt", "tl", "id", "ms", "fr", "de", "it"]
+
+CANDIDATE_LANGUAGES = CORE_LANGUAGES + WORLD_LANGUAGES
+
+# A world language wins auto-detect only with at least this score...
+_WORLD_MIN_SCORE = 0.5
+# ...and this many times the best Indian/English score.
+_WORLD_MIN_LEAD = 2.0
+
+# Malay has no alignment model of its own; Indonesian is close enough to
+# place the words.
+_ALIGN_LANGUAGE_STAND_INS = {"ms": "id"}
+
+
+def _pick_language(scores: dict[str, float], candidates: list[str]) -> str:
+    core = [code for code in candidates if code not in WORLD_LANGUAGES]
+    world = [code for code in candidates if code in WORLD_LANGUAGES]
+
+    if not core or not world:
+        return max(candidates, key=lambda code: scores.get(code, 0.0))
+
+    best_core = max(core, key=lambda code: scores.get(code, 0.0))
+    best_world = max(world, key=lambda code: scores.get(code, 0.0))
+    world_score = scores.get(best_world, 0.0)
+
+    if world_score >= _WORLD_MIN_SCORE and world_score >= _WORLD_MIN_LEAD * scores.get(best_core, 0.0):
+        return best_world
+
+    return best_core
 
 
 def _detect_restricted_language(
@@ -154,7 +187,7 @@ def _detect_restricted_language(
         language_detection_segments=3,
     )
     scores = dict(all_language_probs)
-    best = max(candidates, key=lambda code: scores.get(code, 0.0))
+    best = _pick_language(scores, candidates)
 
     return best, scores.get(best, 0.0)
 
@@ -450,6 +483,8 @@ def has_alignment_model(language: str) -> bool:
     """Whether align_words() can find real word boundaries for this language
     rather than falling back to _distribute_words_evenly()."""
 
+    language = _ALIGN_LANGUAGE_STAND_INS.get(language, language)
+
     return language in DEFAULT_ALIGN_MODELS_TORCH or language in DEFAULT_ALIGN_MODELS_HF
 
 
@@ -466,7 +501,9 @@ def align_words(
         return [], True
 
     try:
-        align_model, metadata = whisperx.load_align_model(language_code=language, device=device)
+        align_model, metadata = whisperx.load_align_model(
+            language_code=_ALIGN_LANGUAGE_STAND_INS.get(language, language), device=device
+        )
     except ValueError:
         # No default forced-alignment model for this language — e.g. WhisperX
         # ships one for Hindi and Malayalam but not Tamil (see

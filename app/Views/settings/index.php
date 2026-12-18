@@ -63,13 +63,7 @@
             </div>
             <div class="col-md-6 mb-3">
               <?php
-                $languageOptions = [
-                    'auto' => 'Auto-detect',
-                    'ta' => 'Tamil',
-                    'ml' => 'Malayalam',
-                    'hi' => 'Hindi',
-                    'en' => 'English',
-                ];
+                $languageOptions = \App\Services\Languages::ALL;
               ?>
               <label class="form-label" for="transcription_language">Transcription Language</label>
               <select class="form-control form-control-ak" id="transcription_language" name="transcription_language">
@@ -77,7 +71,7 @@
                   <option value="<?= e($code) ?>" <?= $settings['transcription_language'] === $code ? 'selected' : '' ?>><?= e($label) ?></option>
                 <?php endforeach; ?>
               </select>
-              <div class="form-text">Only used when WhisperX has to transcribe from scratch (no lyrics provider matched). Auto-detect can misidentify the language on short or noisy audio — pin it if you mostly process one language. Tamil has no dedicated word-alignment model in WhisperX, so Tamil word timing is estimated (evenly spread across each transcribed phrase) rather than precisely aligned; Malayalam and Hindi both align precisely.</div>
+              <div class="form-text">Only used when WhisperX has to transcribe from scratch (no lyrics provider matched). Auto-detect can misidentify the language on short or noisy audio — pin it if you mostly process one language. Auto-detect only picks Spanish, Portuguese, Filipino, Indonesian, Malay, French, German or Italian when the singing is clearly in that language.</div>
             </div>
             <div class="col-md-6 mb-3">
               <label class="form-label" for="max_video_length_seconds">Maximum Video Length (seconds)</label>

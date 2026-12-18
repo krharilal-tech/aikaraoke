@@ -69,11 +69,9 @@
             <div class="mb-4">
               <label for="language" class="form-label fw-semibold">Song language</label>
               <select class="form-control form-control-ak" id="language" name="language">
-                <option value="auto">Auto-detect</option>
-                <option value="ta">Tamil</option>
-                <option value="ml">Malayalam</option>
-                <option value="hi">Hindi</option>
-                <option value="en">English</option>
+                <?php foreach (\App\Services\Languages::ALL as $code => $label): ?>
+                  <option value="<?= e($code) ?>"><?= e($label) ?></option>
+                <?php endforeach; ?>
               </select>
               <div class="form-text">If you know the song's language, picking it directly is more reliable than auto-detect.</div>
             </div>

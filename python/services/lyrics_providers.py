@@ -331,7 +331,61 @@ def detect_text_language(text: str) -> str:
                 break
 
     best = max(counts, key=lambda code: counts[code])
-    return best if counts[best] > 0 else "en"
+    return best if counts[best] > 0 else _latin_language(text)
+
+
+# Common little words that are each language's own (not English, and not
+# shared with the other languages here), for telling lyrics in English
+# letters apart.
+_LATIN_MARKERS = {
+    "es": {"el", "los", "las", "que", "y", "en", "del", "por", "para", "con", "una", "mi", "tu", "yo",
+           "es", "pero", "como", "cuando", "corazón", "amor", "quiero", "nada", "siempre", "porque", "eres"},
+    "pt": {"o", "os", "não", "eu", "você", "meu", "minha", "um", "uma", "com", "pra", "seu", "sua",
+           "mais", "quando", "coração", "amor", "sempre", "nao", "voce", "também", "tudo", "nós", "está"},
+    "fr": {"le", "les", "je", "tu", "et", "est", "pas", "une", "des", "du", "dans", "pour", "mon", "ma",
+           "moi", "toi", "qui", "avec", "c'est", "j'ai", "plus", "nous", "vous", "suis", "mais"},
+    "de": {"der", "die", "das", "und", "ich", "du", "nicht", "ist", "ein", "eine", "mit", "mich", "dich",
+           "mein", "dein", "wir", "auf", "für", "auch", "noch", "nur", "wenn", "sind", "bin", "zu"},
+    "it": {"il", "di", "che", "e", "la", "non", "per", "una", "sono", "mi", "ti", "io", "tu", "con",
+           "del", "della", "ma", "più", "amore", "cuore", "sei", "anche", "questo", "tutto", "quando"},
+    "tl": {"ang", "ng", "sa", "mga", "ko", "ka", "ako", "ikaw", "mo", "na", "ay", "hindi", "kung", "lang",
+           "pag-ibig", "puso", "kita", "natin", "tayo", "akin", "iyong", "aking", "nang", "pa", "ba"},
+    "id": {"aku", "kau", "yang", "dan", "di", "tak", "tidak", "ini", "itu", "dengan", "untuk", "cinta",
+           "hati", "kita", "engkau", "bisa", "akan", "dalam", "ada", "sudah", "pernah", "kamu", "dia", "ku", "mu"},
+    "en": {"the", "and", "you", "i", "my", "me", "to", "it", "is", "in", "of", "your", "that", "love",
+           "we", "on", "be", "all", "don't", "i'm", "with", "can", "know", "just", "what"},
+}
+
+# Malay lyrics share most of the Indonesian words; these are Malay's own.
+_MALAY_ONLY = {"sahaja", "boleh", "nak", "takkan"}
+
+# Below this many marker words, or this share of all words, it stays "en":
+# Tamil or Hindi lyrics typed in English letters match next to nothing.
+_LATIN_MIN_HITS = 8
+_LATIN_MIN_SHARE = 0.12
+
+
+def _latin_language(text: str) -> str:
+    words = re.findall(r"[^\W\d_]+(?:['-][^\W\d_]+)*", text.lower())
+
+    if not words:
+        return "en"
+
+    hits = {code: sum(1 for word in words if word in markers) for code, markers in _LATIN_MARKERS.items()}
+    best = max(hits, key=lambda code: hits[code])
+
+    if best == "en" or hits[best] < _LATIN_MIN_HITS or hits[best] < _LATIN_MIN_SHARE * len(words):
+        return "en"
+
+    # A clear lead over English too, so an English song with a Spanish line
+    # stays English.
+    if hits[best] < 1.5 * hits["en"]:
+        return "en"
+
+    if best == "id" and any(word in _MALAY_ONLY for word in words):
+        return "ms"
+
+    return best
 
 
 def get_lyrics_text(

@@ -98,7 +98,7 @@ def run(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
 
         # Lyrics in English letters are kept as written. If the whole-song
         # aligner fails, WhisperX's English model is the one that reads them.
-        if language in _INDIAN_LANGUAGES and text_language == "en":
+        if language in _INDIAN_LANGUAGES and text_language not in _INDIAN_LANGUAGES:
             status.log(f"Lyrics for a '{language}' song are in English letters — keeping them as typed")
             language = "en"
 

@@ -14,6 +14,7 @@ use App\Core\Response;
 use App\Core\Sanitizer;
 use App\Core\Session;
 use App\Models\Setting;
+use App\Services\Languages;
 
 final class SettingsController extends Controller
 {
@@ -51,8 +52,6 @@ final class SettingsController extends Controller
     /** cookies.txt content routinely runs several KB — everything else here is a short path/model name. */
     private const YOUTUBE_COOKIES_MAX_LENGTH = 65000;
 
-    /** Valid values for transcription_language — kept in sync with the <select> in settings/index.php. */
-    private const TRANSCRIPTION_LANGUAGES = ['auto', 'ta', 'ml', 'hi', 'en'];
 
     public function index(Request $request): void
     {
@@ -99,7 +98,7 @@ final class SettingsController extends Controller
             $dbValues['background_source'] = 'openai';
         }
 
-        if (isset($dbValues['transcription_language']) && !in_array($dbValues['transcription_language'], self::TRANSCRIPTION_LANGUAGES, true)) {
+        if (isset($dbValues['transcription_language']) && !in_array($dbValues['transcription_language'], Languages::codes(), true)) {
             $dbValues['transcription_language'] = 'auto';
         }
 
