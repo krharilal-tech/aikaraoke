@@ -22,6 +22,7 @@
             <th>Role</th>
             <th>Status</th>
             <th>Signed up</th>
+            <th title="From the IP the account signed up from (DB-IP). Blank for accounts made before this was recorded.">Country</th>
             <th>Credits</th>
             <th>Actions</th>
           </tr>
@@ -44,6 +45,14 @@
                 <?php endif; ?>
               </td>
               <td class="text-secondary small"><?= e($user['created_at']) ?></td>
+              <?php
+                $country = (string) ($user['signup_country'] ?? '');
+                $countryName = $country !== '' && class_exists(\Locale::class) ? \Locale::getDisplayRegion('-' . $country, 'en') : '';
+                $signupIp = (string) ($user['signup_ip'] ?? '');
+              ?>
+              <td class="small text-nowrap" title="<?= e(trim($countryName . ($signupIp !== '' ? ' · IP ' . $signupIp : ''), ' ·')) ?>">
+                <?= $country !== '' ? e($country) : '<span class="text-secondary">—</span>' ?>
+              </td>
               <td class="fw-semibold"><?= (int) $user['balance'] ?></td>
               <td style="min-width:260px;">
                 <form method="post" action="<?= e(base_url('admin/users/' . $user['id'] . '/credits')) ?>" class="d-flex gap-2 mb-2">
@@ -70,4 +79,5 @@
       </table>
     </div>
   </div>
+  <p class="small text-secondary mt-2 mb-0"><a href="https://db-ip.com" class="text-secondary" target="_blank" rel="noopener">IP Geolocation by DB-IP</a></p>
 </section>

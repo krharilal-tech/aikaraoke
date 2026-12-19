@@ -11,6 +11,8 @@
 /storage/backgrounds/*
 !/storage/backgrounds/.gitkeep
 !/storage/backgrounds/README.md
+/storage/geoip/*
+!/storage/geoip/.gitkeep
 /python/venv/
 /python/tools/
 /python/__pycache__/

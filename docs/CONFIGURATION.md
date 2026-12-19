@@ -165,6 +165,7 @@ job queue system, just cron:
 |---|---|---|
 | `bin/sync-jobs.php` | Syncs every still-running (or not-yet-notified) job's `status.json` into the database, and emails the owner once a job reaches `completed`/`failed`. This is what makes email notifications work even if nobody has the progress page open — the normal sync path only runs when a browser is actively polling `GET /api/jobs/{id}/status` | every 1-2 minutes |
 | `bin/cleanup-expired-jobs.php` | Deletes the on-disk files (audio, stems, images, the final video) for jobs finished more than 7 days ago, to keep storage from growing forever. The `jobs` database row is kept — only the files disappear, and `expired_at` gets set so the app shows "this video has expired" instead of a broken download link | once daily |
+| `bin/update-geoip.php` | Downloads the latest DB-IP "IP to Country Lite" database to `storage/geoip/dbip-country-lite.mmdb` (gitignored). New accounts' signup country, shown on the admin Users page, is looked up in it locally — no IP is sent anywhere. Run it once after deploying; until the file exists, signups still work but get no country | monthly (e.g. the 3rd) |
 
 **Setting up SMTP**: fill in `MAIL_HOST`/`MAIL_PORT`/`MAIL_USERNAME`/`MAIL_PASSWORD`/`MAIL_ENCRYPTION`
 in `.env` (see the [`.env` reference](#env-reference) above) with credentials
@@ -182,6 +183,7 @@ jobs that finish afterward trigger a real email.
 ```
 */2 * * * * /usr/bin/php /home/youruser/aikaraoke/bin/sync-jobs.php >> /home/youruser/aikaraoke/storage/logs/cron-sync.log 2>&1
 0 3 * * * /usr/bin/php /home/youruser/aikaraoke/bin/cleanup-expired-jobs.php >> /home/youruser/aikaraoke/storage/logs/cron-cleanup.log 2>&1
+17 4 3 * * /usr/bin/php /home/youruser/aikaraoke/bin/update-geoip.php >> /home/youruser/aikaraoke/storage/logs/cron-geoip.log 2>&1
 ```
 
 On Windows/WAMP (this project's dev environment), there's no cron — use

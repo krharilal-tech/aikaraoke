@@ -96,6 +96,7 @@ final class AuthController extends Controller
         // The free credit waits until the emailed link is clicked
         // (verifyEmail()), so an address the person can't read gets nothing.
         $userId = (int) User::createUser($email, $password, 'user', $name, false);
+        User::recordSignupLocation($userId, $this->signupIp($request));
         $user = User::find($userId) ?? ['id' => $userId, 'email' => $email, 'name' => $name];
 
         $sent = EmailVerification::send($user);
@@ -184,6 +185,7 @@ final class AuthController extends Controller
                 $user = User::find((int) $existingByEmail['id']);
             } else {
                 $userId = (int) User::createGoogleUser($profile['email'], $profile['google_id'], $profile['name']);
+                User::recordSignupLocation($userId, $this->signupIp($request));
                 $user = User::find($userId);
                 $isNewUser = true;
             }
@@ -212,6 +214,22 @@ final class AuthController extends Controller
         Session::remove('_google_oauth_next');
 
         $this->redirect($this->resolveNext($next));
+    }
+
+    /**
+     * The visitor's IP, recorded on new accounts. A local install only ever
+     * sees 127.0.0.1, which has no country, so there GEOIP_TEST_IP in .env
+     * stands in for it; that setting is ignored unless APP_ENV is "local".
+     */
+    private function signupIp(Request $request): string
+    {
+        $testIp = (string) env('GEOIP_TEST_IP', '');
+
+        if (config('app.env') === 'local' && filter_var($testIp, FILTER_VALIDATE_IP) !== false) {
+            return $testIp;
+        }
+
+        return $request->ip();
     }
 
     /**

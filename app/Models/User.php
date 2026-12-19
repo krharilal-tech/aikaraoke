@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Logger;
 use App\Core\Model;
+use App\Services\IpCountry;
+use Throwable;
 
 final class User extends Model
 {
@@ -95,6 +98,24 @@ final class User extends Model
             'google_id' => $googleId,
             'role' => 'user',
         ]);
+    }
+
+    /**
+     * Stores the IP a new account signed up from and the country it maps to
+     * (App\Services\IpCountry), for the admin user list. Never lets signup
+     * fail: if migration 010 hasn't been run yet the account is still made,
+     * just without these.
+     */
+    public static function recordSignupLocation(int $userId, string $ip): void
+    {
+        try {
+            static::update($userId, [
+                'signup_ip' => $ip,
+                'signup_country' => IpCountry::lookup($ip),
+            ]);
+        } catch (Throwable $e) {
+            Logger::error('Could not record signup location', ['user_id' => $userId, 'error' => $e->getMessage()]);
+        }
     }
 
     public static function linkGoogleId(int $userId, string $googleId): void
