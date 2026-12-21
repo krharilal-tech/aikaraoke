@@ -47,7 +47,10 @@ final class Application
         // has to be added to script-src (and connect-src/frame-src) here, or
         // the browser blocks it.
         header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; "
-            . "script-src 'self'; media-src 'self' blob:;");
+            . "script-src 'self' https://*.googletagmanager.com; "
+            // Google Analytics sends its hits here (public/assets/js/analytics.js).
+            . "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; "
+            . "media-src 'self' blob:;");
     }
 
     public static function run(Router $router): void

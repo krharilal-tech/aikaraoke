@@ -3,15 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Google tag (gtag.js) -->
+<?php if (!\App\Core\Auth::isAdmin()): // the owner's own visits would skew the reports ?>
+<!-- Google Analytics -->
+<script src="<?= e(asset('js/analytics.js')) ?>"></script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LJ1GP9EZBJ"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-LJ1GP9EZBJ');
-</script>
+<?php endif; ?>
 <?php $documentTitle = $metaTitle ?? ((isset($pageTitle) ? $pageTitle . ' — ' : '') . config('app.name')); ?>
 <title><?= e($documentTitle) ?></title>
 <?php if (isset($metaDescription)): ?>
