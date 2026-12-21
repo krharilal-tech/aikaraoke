@@ -11,6 +11,7 @@ dependency of its own.
 from __future__ import annotations
 
 import json
+import secrets
 import shutil
 import subprocess
 from pathlib import Path
@@ -35,11 +36,18 @@ FALLBACK_PLAYER_CLIENTS = ("mweb", "android_vr", "android")
 # What YouTube refusing the worker looks like, as opposed to a problem with
 # the video itself. Customers see the failure message, so these get a plain
 # explanation instead of yt-dlp's advice about passing cookies.
-_YOUTUBE_BLOCK_MARKERS = ("not a bot", "http error 403")
+_YOUTUBE_BLOCK_MARKERS = ("not a bot", "http error 403", "http error 429")
 _YOUTUBE_BLOCK_MESSAGE = (
     "YouTube blocked this download from our servers. Any credit used has been "
-    "refunded — please try again in a little while."
+    "refunded — please try again, or upload the song file instead."
 )
+
+# The blocks that are about the IP address. Another client on the same address
+# gets the same answer (job 534), so these move straight to a new address.
+_ADDRESS_BLOCK_MARKERS = ("not a bot", "http error 429")
+
+# How many proxy addresses one job may use. Needs "{session}" in the proxy URL.
+_MAX_PROXY_ADDRESSES = 4
 
 
 class DownloadError(Exception):
@@ -50,10 +58,17 @@ class _RedactedStatus:
     """Keeps the proxy's username and password out of the job log. yt-dlp's
     debug output prints its full options, including the proxy URL."""
 
-    def __init__(self, status: StatusWriter, proxy: str) -> None:
+    def __init__(self, status: StatusWriter, proxies: list[str]) -> None:
         self._status = status
-        credentials = urlsplit(proxy).netloc.rpartition("@")[0]
-        self._secrets = [secret for secret in (credentials, credentials.partition(":")[2]) if secret]
+        self._secrets: list[str] = []
+
+        for proxy in proxies:
+            credentials = urlsplit(proxy).netloc.rpartition("@")[0]
+            self._secrets.append(credentials)
+
+        # After every full "user:password", so those are replaced whole.
+        self._secrets += [credentials.partition(":")[2] for credentials in self._secrets]
+        self._secrets = [secret for secret in dict.fromkeys(self._secrets) if secret]
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._status, name)
@@ -98,6 +113,24 @@ class _YdlLogger:
 
     def error(self, msg: str) -> None:
         self._status.log(f"[yt-dlp {self._label} error] {msg}")
+
+
+def _proxy_addresses(proxy: str) -> list[str]:
+    """The proxy URLs this job may use, one per IP address: the provider gives
+    each session name its own. The names are random so a job that is run again
+    doesn't get the address that was just blocked. Without "{session}" there
+    is only the one proxy, or none ([""])."""
+
+    if "{session}" not in proxy:
+        return [proxy]
+
+    return [proxy.replace("{session}", f"job{secrets.token_hex(5)}") for _ in range(_MAX_PROXY_ADDRESSES)]
+
+
+def _is_blocked(message: str, markers: tuple[str, ...]) -> bool:
+    lowered = message.lower()
+
+    return any(marker in lowered for marker in markers)
 
 
 def _write_cookie_file(job_dir: Path, cookies_text: str) -> str | None:
@@ -152,43 +185,55 @@ def _run_with_fallback_clients(
     label: str,
     failure: str,
     action: Callable[[yt_dlp.YoutubeDL], Any],
+    addresses: list[str],
 ) -> Any:
-    """Runs `action` with the default client, then with each fallback client.
-    YouTube's "Sign in to confirm you're not a bot" (job 60) and 403s from the
-    media CDN both depend on the client as well as the worker's IP, so one
-    failure isn't final."""
+    """Runs `action` with the default client, then with each fallback client,
+    then again from the next proxy address if YouTube is blocking this one.
+    A block that is about the address skips the remaining clients, except on
+    the last address, where they are all that's left to try.
 
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            return action(ydl)
-    except yt_dlp.utils.DownloadError as exc:
-        last_exc = exc
+    Blocked addresses are removed from `addresses`, so the first one left is
+    the one that worked and the next step carries on from it."""
 
-    for client in FALLBACK_PLAYER_CLIENTS:
-        status.log(f"{failure} ({last_exc}) — retrying via {client} client without cookies…")
+    while True:
+        more_addresses = len(addresses) > 1
+        last_exc: Exception | None = None
 
-        fallback_opts = {
-            **opts,
-            "extractor_args": {"youtube": {"player_client": [client]}},
-            "logger": _YdlLogger(status, f"{label}-{client}-retry"),
-        }
-        fallback_opts.pop("cookiefile", None)
+        for client in (None, *FALLBACK_PLAYER_CLIENTS):
+            attempt_opts = dict(opts)
 
-        try:
-            with yt_dlp.YoutubeDL(fallback_opts) as ydl:
-                return action(ydl)
-        except yt_dlp.utils.DownloadError as exc:
-            last_exc = exc
+            if addresses[0]:
+                attempt_opts["proxy"] = addresses[0]
 
-    details = status.redact(f"{failure}: {last_exc}")
-    status.log(details)
+            if client:
+                status.log(f"{failure} ({last_exc}) — retrying via {client} client without cookies…")
+                attempt_opts["extractor_args"] = {"youtube": {"player_client": [client]}}
+                attempt_opts["logger"] = _YdlLogger(status, f"{label}-{client}-retry")
+                attempt_opts.pop("cookiefile", None)
 
-    # "from None": the worker logs this traceback, and the original error
-    # could carry the proxy's credentials.
-    if any(marker in details.lower() for marker in _YOUTUBE_BLOCK_MARKERS):
-        raise DownloadError(_YOUTUBE_BLOCK_MESSAGE) from None
+            try:
+                with yt_dlp.YoutubeDL(attempt_opts) as ydl:
+                    return action(ydl)
+            except yt_dlp.utils.DownloadError as exc:
+                last_exc = exc
 
-    raise DownloadError(details) from None
+            if more_addresses and _is_blocked(str(last_exc), _ADDRESS_BLOCK_MARKERS):
+                break
+
+        details = status.redact(f"{failure}: {last_exc}")
+        status.log(details)
+        blocked = _is_blocked(details, _YOUTUBE_BLOCK_MARKERS)
+
+        if blocked and more_addresses:
+            addresses.pop(0)
+            # Stale cookies can cause the block themselves.
+            opts = {key: value for key, value in opts.items() if key != "cookiefile"}
+            status.log(f"YouTube blocked this proxy address — trying a new one ({len(addresses)} left)")
+            continue
+
+        # "from None": the worker logs this traceback, and the original error
+        # could carry the proxy's credentials.
+        raise DownloadError(_YOUTUBE_BLOCK_MESSAGE if blocked else details) from None
 
 
 def _song_tags(path: Path, config: dict[str, Any]) -> dict[str, str]:
@@ -279,17 +324,17 @@ def run(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
     job_dir = Path(config["job_dir"])
     max_duration = int(config.get("max_video_length_seconds", 600))
     cookie_file = _write_cookie_file(job_dir, str(config.get("youtube_cookies", "")))
-    # A stream link only works from the IP that requested it, so each job
-    # needs one IP throughout, and its own session so a flagged IP doesn't
-    # follow every later job.
-    proxy = str(config.get("youtube_proxy") or "").strip().replace("{session}", f"job{config.get('job_id')}")
-    status = _RedactedStatus(status, proxy)
+    # A stream link only works from the IP that requested it, so a job stays
+    # on one address unless YouTube blocks it.
+    addresses = _proxy_addresses(str(config.get("youtube_proxy") or "").strip())
+    address_count = len(addresses)
+    status = _RedactedStatus(status, addresses)
 
     status.log(f"[env check] yt-dlp version: {yt_dlp.version.__version__}")
     _log_deno_availability(status)
 
-    if proxy:
-        status.log(f"Using YouTube proxy: {urlsplit(proxy).hostname}")
+    if addresses[0]:
+        status.log(f"Using YouTube proxy: {urlsplit(addresses[0]).hostname} (up to {len(addresses)} address(es))")
 
     status.log(f"Fetching metadata for {url}")
 
@@ -317,15 +362,13 @@ def run(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
     if cookie_file:
         probe_opts["cookiefile"] = cookie_file
 
-    if proxy:
-        probe_opts["proxy"] = proxy
-
     info = _run_with_fallback_clients(
         probe_opts,
         status,
         "probe",
         "Could not fetch video",
         lambda ydl: ydl.extract_info(url, download=False),
+        addresses,
     )
 
     duration = int(info.get("duration") or 0)
@@ -366,17 +409,17 @@ def run(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
         "remote_components": ["ejs:github"],
     }
 
-    if cookie_file:
+    # Not if the metadata only came through after dropping them.
+    if cookie_file and len(addresses) == address_count:
         ydl_opts["cookiefile"] = cookie_file
-
-    if proxy:
-        ydl_opts["proxy"] = proxy
 
     status.log("Downloading best-quality audio…")
 
     # The media-CDN step can 403 even though metadata (the probe above) came
     # back fine, since that's a lighter-weight, less-gated request.
-    _run_with_fallback_clients(ydl_opts, status, "download", "Download failed", lambda ydl: ydl.download([url]))
+    _run_with_fallback_clients(
+        ydl_opts, status, "download", "Download failed", lambda ydl: ydl.download([url]), addresses
+    )
 
     candidates = sorted(job_dir.glob("source_audio.*"))
 
