@@ -12,6 +12,7 @@ use App\Core\Sanitizer;
 use App\Core\Session;
 use App\Models\Credit;
 use App\Models\Package;
+use App\Models\OfferStat;
 use App\Models\PaymentOrder;
 use App\Models\User;
 use App\Services\PaymentService;
@@ -52,6 +53,7 @@ final class AdminController extends Controller
             'orders' => $orders,
             'counts' => $counts,
             'revenue' => $revenue,
+            'offerStats' => OfferStat::totals(30),
             'flash' => flash_message('admin_status'),
         ]);
     }

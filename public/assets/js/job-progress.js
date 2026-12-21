@@ -119,6 +119,8 @@
       if (data.video && !data.expired) {
         renderVideo(data.video);
       }
+
+      $(document).trigger('ak:job-completed');
     }
 
     if (TERMINAL_STATES.includes(data.state)) {

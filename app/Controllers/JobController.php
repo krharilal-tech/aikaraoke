@@ -13,6 +13,7 @@ use App\Core\Response;
 use App\Core\Sanitizer;
 use App\Models\Credit;
 use App\Models\Job;
+use App\Models\Package;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Video;
@@ -52,6 +53,7 @@ final class JobController extends Controller
         $this->view('jobs/index', [
             'pageTitle' => 'My Videos',
             'jobs' => $jobs,
+            'credits' => Credit::balance((int) Auth::id()),
         ]);
     }
 
@@ -252,9 +254,16 @@ final class JobController extends Controller
             return;
         }
 
+        // Shown under the finished video, when someone is happiest with it.
+        $credits = Credit::balance((int) Auth::id());
+        $packages = $credits <= 0 && Setting::paymentsOpenTo(Auth::isAdmin()) ? Package::activeOrdered() : [];
+
         $this->view('jobs/show', [
             'pageTitle' => $job['title'] ?? 'Processing',
-            'pageScript' => 'js/job-progress.js',
+            'pageScript' => $packages === [] ? 'js/job-progress.js' : ['js/pricing.js', 'js/job-progress.js'],
+            'credits' => $credits,
+            'packages' => $packages,
+            'usedUpMessage' => Credit::usedUpMessage((int) Auth::id()),
             'job' => $job,
             'stages' => Job::pipelineStages(),
             // The step-by-step worker log is operator diagnostics, not

@@ -17,10 +17,11 @@
             <li class="nav-item"><a class="nav-link" href="<?= e(base_url('/settings')) ?>"><i class="bi bi-gear me-1"></i>Settings</a></li>
             <li class="nav-item"><a class="nav-link" href="<?= e(base_url('/admin/users')) ?>"><i class="bi bi-shield-lock me-1"></i>Admin</a></li>
           <?php endif; ?>
+          <?php $navCredits = \App\Models\Credit::balance((int) \App\Core\Auth::id()); ?>
           <li class="nav-item">
-            <span class="badge rounded-pill badge-tint px-3 py-2" title="Karaoke credits remaining">
-              <i class="bi bi-coin me-1"></i><?= (int) \App\Models\Credit::balance((int) \App\Core\Auth::id()) ?> credits
-            </span>
+            <a href="<?= e(base_url('pricing?from=credits')) ?>" class="badge rounded-pill badge-tint px-3 py-2 text-decoration-none" title="Karaoke credits remaining. Click to get more.">
+              <i class="bi bi-coin me-1"></i><?= $navCredits ?> credit<?= $navCredits === 1 ? '' : 's' ?>
+            </a>
           </li>
           <li class="nav-item">
             <form method="post" action="<?= e(base_url('logout')) ?>" class="d-inline">

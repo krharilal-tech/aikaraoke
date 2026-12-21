@@ -113,6 +113,8 @@
   const PENDING_KEEP_VOCALS_KEY = 'aikaraoke_pending_keep_vocals';
   const PENDING_LANGUAGE_KEY = 'aikaraoke_pending_language';
   const PENDING_LYRICS_KEY = 'aikaraoke_pending_lyrics';
+  // Set when the song is waiting for credits rather than for signing in.
+  const PENDING_CREDITS_KEY = 'aikaraoke_pending_credits';
 
   // Kept in sync with JobController::MAX_LYRICS_LENGTH.
   const MAX_LYRICS_LENGTH = 10000;
@@ -222,13 +224,16 @@
   // stashing it client-side and restoring it here means they don't have to
   // re-paste the URL after signing in.
   (function restorePendingUrl() {
+    const waitedForCredits = sessionStorage.getItem(PENDING_CREDITS_KEY) === '1';
+    sessionStorage.removeItem(PENDING_CREDITS_KEY);
+
     // A browser can't keep a chosen file across the sign-in page, so an
     // upload comes back to the upload tab with the other choices restored.
     if (sessionStorage.getItem(PENDING_SOURCE_KEY) === 'upload') {
       sessionStorage.removeItem(PENDING_SOURCE_KEY);
       setSource('upload');
       restoreOptions();
-      showError("You're signed in. Please choose your song file again.");
+      showError((waitedForCredits ? '' : "You're signed in. ") + 'Please choose your song file again.');
       return;
     }
 
@@ -244,7 +249,9 @@
     $url.val(pendingUrl);
     restoreOptions();
 
-    if (window.AK.isAuthenticated) {
+    // Not after running out of credits: they may not have bought any, and
+    // would be sent straight back to the pricing page.
+    if (window.AK.isAuthenticated && !waitedForCredits) {
       $form.trigger('submit');
     }
   })();
@@ -378,7 +385,7 @@
         resetButton();
       })
       .fail(function (xhr) {
-        if (xhr.status === 401) {
+        if (xhr.status === 401 || xhr.status === 402) {
           if (source === 'upload') {
             sessionStorage.setItem(PENDING_SOURCE_KEY, 'upload');
           } else {
@@ -386,12 +393,14 @@
           }
 
           saveOptions(lyrics);
-          window.location.href = window.AK.baseUrl + '/login?next=%2F';
-          return;
-        }
 
-        if (xhr.status === 402) {
-          window.location.href = window.AK.baseUrl + '/pricing';
+          if (xhr.status === 402) {
+            sessionStorage.setItem(PENDING_CREDITS_KEY, '1');
+            window.location.href = window.AK.baseUrl + '/pricing?from=limit';
+            return;
+          }
+
+          window.location.href = window.AK.baseUrl + '/login?next=%2F';
           return;
         }
 

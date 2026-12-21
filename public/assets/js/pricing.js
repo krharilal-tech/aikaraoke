@@ -15,6 +15,25 @@
     return $.ajax({ url: window.AK.baseUrl + path, method: 'POST', data: data || {}, dataType: 'json' });
   }
 
+  // Where these packs are being shown (App\Models\OfferStat): counted once
+  // they're actually visible. Under a video that's only when it's finished,
+  // which job-progress.js announces.
+  const $offer = $('[data-offer-source]').first();
+  const offerSource = $offer.data('offer-source') || 'other';
+  let offerReported = false;
+
+  function reportOffer() {
+    if (offerReported || !$offer.is(':visible')) {
+      return;
+    }
+
+    offerReported = true;
+    post('/pricing/seen', { from: offerSource });
+  }
+
+  reportOffer();
+  $(document).on('ak:job-completed', reportOffer);
+
   // Visitors outside India see each pack in their own currency, as Dodo's
   // checkout will show it. Anything unexpected leaves the INR prices alone.
   function money(amount, price) {
@@ -50,6 +69,7 @@
         $(this).text(money(price.amount / $(this).data('credits'), price));
       });
 
+      // Only on the pricing page.
       $('#freePrice').text(new Intl.NumberFormat(undefined, {
         style: 'currency',
         currency: prices[$prices.first().data('pack-price')].currency,
@@ -64,7 +84,7 @@
 
   $('.buy-package-btn').on('click', function () {
     if (!window.AK.isAuthenticated) {
-      window.location.href = window.AK.baseUrl + '/login?next=%2Fpricing';
+      window.location.href = window.AK.baseUrl + '/login?next=' + encodeURIComponent('/pricing?from=' + offerSource);
       return;
     }
 
@@ -85,7 +105,7 @@
 
     // The click is still worth recording if that request fails; checkout
     // then just records a new order.
-    post('/payments/' + packageId + '/start')
+    post('/payments/' + packageId + '/start', { from: offerSource })
       .then(function (response) { return (response && response.order_id) || ''; }, function () { return ''; })
       .then(function (orderId) { return post('/payments/' + packageId + '/checkout', { order_id: orderId }); })
       .then(function (response) {

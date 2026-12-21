@@ -32,6 +32,22 @@ final class Credit extends Model
         return (int) ($row['balance'] ?? 0);
     }
 
+    /**
+     * How to tell a customer with no credits why: "" while they still have
+     * some, or if they never used one (e.g. their email isn't confirmed, so
+     * the free one hasn't been given yet).
+     */
+    public static function usedUpMessage(int $userId): string
+    {
+        if (static::balance($userId) > 0 || static::count(['user_id' => $userId, 'reason' => self::REASON_JOB_CONSUMED]) === 0) {
+            return '';
+        }
+
+        return static::count(['user_id' => $userId, 'reason' => self::REASON_PURCHASE]) > 0
+            ? "You're out of credits."
+            : "You've used your free karaoke.";
+    }
+
     public static function grant(int $userId, int $amount, string $reason, ?int $jobId = null, ?int $paymentOrderId = null): void
     {
         static::create([

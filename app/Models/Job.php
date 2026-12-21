@@ -107,6 +107,33 @@ final class Job extends Model
         );
     }
 
+    /**
+     * Reserves the job's one "ready"/"failed" email for the caller. The open
+     * progress page, the worker's callback and the cron job can all see the
+     * job finish at the same moment, and sending takes seconds, so checking
+     * `notified_at` first isn't enough: only one of them gets true here.
+     *
+     * `updated_at` is kept as it is: it dates the job's last state change
+     * (see expiredCandidates()).
+     */
+    public static function claimNotification(int $id): bool
+    {
+        return static::db()->execute(
+            'UPDATE `jobs` SET `notified_at` = UTC_TIMESTAMP(), `updated_at` = `updated_at`
+             WHERE `id` = ? AND `notified_at` IS NULL',
+            [$id]
+        ) > 0;
+    }
+
+    /** The email couldn't be sent, so let the next sync try again. */
+    public static function releaseNotification(int $id): void
+    {
+        static::db()->execute(
+            'UPDATE `jobs` SET `notified_at` = NULL, `updated_at` = `updated_at` WHERE `id` = ?',
+            [$id]
+        );
+    }
+
     public static function extractYoutubeId(string $url): ?string
     {
         $patterns = [

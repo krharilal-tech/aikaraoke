@@ -91,8 +91,8 @@ $currentUser = \App\Core\Auth::check() ? \App\Models\User::find((int) \App\Core\
 <script src="<?= e(asset('vendor/jquery/jquery.min.js')) ?>"></script>
 <script src="<?= e(asset('vendor/bootstrap/js/bootstrap.bundle.min.js')) ?>"></script>
 <script src="<?= e(asset('js/app.js')) ?>"></script>
-<?php if (isset($pageScript)): ?>
-<script src="<?= e(asset($pageScript)) ?>"></script>
-<?php endif; ?>
+<?php foreach ((array) ($pageScript ?? []) as $script): ?>
+<script src="<?= e(asset($script)) ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>

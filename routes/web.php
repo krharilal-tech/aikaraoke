@@ -28,6 +28,7 @@ $router->post('/verify-email/resend', [AuthController::class, 'resendVerificatio
 $router->get('/', [HomeController::class, 'index'], auth: false);
 $router->get('/pricing', [HomeController::class, 'pricing'], auth: false);
 $router->get('/pricing/local', [HomeController::class, 'localPrices'], auth: false);
+$router->post('/pricing/seen', [HomeController::class, 'offerSeen'], auth: false);
 
 $router->get('/about', [PageController::class, 'about'], auth: false);
 $router->get('/privacy', [PageController::class, 'privacy'], auth: false);

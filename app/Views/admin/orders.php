@@ -30,6 +30,29 @@ $statusInfo = [
     <span class="badge rounded-pill text-bg-dark px-3 py-2">Revenue: ₹<?= number_format($revenue, 2) ?></span>
   </div>
 
+  <div class="glass-card p-4 mb-4">
+    <h2 class="h6 fw-bold mb-1">Where people see the packs (last 30 days)</h2>
+    <?php if ($offerStats === null): ?>
+      <p class="text-secondary small mb-0">Not counting yet: run database/migrations/011_offer_stats.sql in phpMyAdmin.</p>
+    <?php else: ?>
+      <p class="text-secondary small mb-3">Each visitor counts once per place per visit. Your own admin visits aren't counted.</p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Place</th><th class="text-end">Saw the packs</th><th class="text-end">Clicked Buy Now</th></tr></thead>
+          <tbody>
+            <?php foreach (\App\Models\OfferStat::SOURCES as $source => $label): ?>
+              <tr>
+                <td><?= e($label) ?></td>
+                <td class="text-end"><?= (int) $offerStats[$source]['views'] ?></td>
+                <td class="text-end"><?= (int) $offerStats[$source]['clicks'] ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </div>
+
   <div class="glass-card p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">

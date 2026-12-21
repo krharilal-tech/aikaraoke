@@ -7,6 +7,9 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Request;
+use App\Core\Session;
+use App\Models\Credit;
+use App\Models\OfferStat;
 use App\Models\Package;
 use App\Models\Setting;
 use App\Services\LocalPricing;
@@ -27,12 +30,37 @@ final class HomeController extends Controller
 
     public function pricing(Request $request): void
     {
+        $source = OfferStat::source($request->input('from'));
+        $usedUpMessage = Auth::check() ? Credit::usedUpMessage((int) Auth::id()) : '';
+
         $this->view('pricing/index', [
+            'offerSource' => $source,
+            'usedUpMessage' => $usedUpMessage,
             'pageTitle' => 'Pricing',
             'pageScript' => 'js/pricing.js',
             'packages' => Package::activeOrdered(),
             'paymentsEnabled' => Setting::paymentsOpenTo(Auth::isAdmin()),
         ]);
+    }
+
+    /**
+     * pricing.js reports that the credit packs were on screen. Counted by the
+     * browser rather than on page load, which leaves most bots out, and once
+     * per visit for each place they were seen.
+     */
+    public function offerSeen(Request $request): void
+    {
+        $this->requireCsrf($request);
+        $this->rateLimit($request, 'offer_seen', 60, 600);
+
+        $source = OfferStat::source($request->input('from'));
+
+        if (!Auth::isAdmin() && !Session::has('offer_seen_' . $source)) {
+            Session::set('offer_seen_' . $source, true);
+            OfferStat::recordView($source);
+        }
+
+        $this->json(['success' => true]);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Sanitizer;
+use App\Models\OfferStat;
 use App\Models\PaymentOrder;
 use App\Models\Setting;
 use App\Models\User;
@@ -42,6 +43,10 @@ final class PaymentController extends Controller
         } catch (Throwable $e) {
             $message = $e instanceof RuntimeException ? $e->getMessage() : 'Could not start the purchase. Please try again.';
             $this->json(['success' => false, 'message' => $message], 422);
+        }
+
+        if (!Auth::isAdmin()) {
+            OfferStat::recordClick(OfferStat::source($request->input('from')));
         }
 
         $this->json(['success' => true, 'order_id' => (int) ($order['id'] ?? 0)]);

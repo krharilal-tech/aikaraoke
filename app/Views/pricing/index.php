@@ -11,9 +11,18 @@
     </div>
   <?php endif; ?>
 
+  <?php if ($usedUpMessage !== ''): ?>
+    <div class="alert alert-info text-center mx-auto mb-4" style="max-width: 640px;">
+      <strong><?= e($usedUpMessage) ?></strong>
+      <?php if ($paymentsEnabled): ?>
+        Pick a pack to make <?= $offerSource === 'limit' ? 'this song' : 'your next one' ?>.
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+
   <div id="buyError" class="alert alert-danger text-center mx-auto mb-4 d-none" style="max-width: 640px;" role="alert"></div>
 
-  <div class="row g-4 justify-content-center">
+  <div class="row g-4 justify-content-center" data-offer-source="<?= e($offerSource) ?>">
     <div class="col-md-6 col-lg-3">
       <div class="glass-card p-4 h-100 text-center">
         <h6 class="text-uppercase text-secondary small fw-bold mb-2">Free</h6>

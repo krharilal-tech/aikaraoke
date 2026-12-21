@@ -50,6 +50,16 @@
               <a href="#" id="downloadVideoBtn" class="gradient-btn btn btn-lg"><i class="bi bi-download me-2"></i>Download MP4</a>
             </div>
           </div>
+
+          <?php if ($credits > 0): ?>
+            <div class="border-top mt-4 pt-4">
+              <h2 class="h5 fw-bold mb-1">Want to sing another song?</h2>
+              <p class="text-secondary small mb-3">You have <?= (int) $credits ?> credit<?= $credits === 1 ? '' : 's' ?> left.</p>
+              <a href="<?= e(base_url('/')) ?>" class="btn btn-outline-secondary"><i class="bi bi-magic me-2"></i>Make another karaoke</a>
+            </div>
+          <?php elseif ($packages !== []): ?>
+            <?= partial('partials/pack-offer', ['packages' => $packages, 'usedUpMessage' => $usedUpMessage, 'source' => 'video']) ?>
+          <?php endif; ?>
         </div>
 
         <?php if (!empty($isAdmin)): ?>

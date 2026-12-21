@@ -536,6 +536,10 @@ final class JobService
             return;
         }
 
+        if (!Job::claimNotification((int) $job['id'])) {
+            return;
+        }
+
         $jobUrl = base_url('jobs/' . $job['id']);
         $title = $job['title'] ?? ('Job #' . $job['id']);
         $name = $user['name'] ?? 'there';
@@ -544,7 +548,8 @@ final class JobService
             $subject = 'Your karaoke video is ready';
             $body = '<p>Hi ' . e($name) . ',</p>'
                 . '<p>Your karaoke video for <strong>' . e($title) . '</strong> is ready.</p>'
-                . '<p><a href="' . e($jobUrl) . '">Watch and download it here</a>.</p>';
+                . '<p><a href="' . e($jobUrl) . '">Watch and download it here</a>.</p>'
+                . self::nextSongLine((int) $user['id']);
         } else {
             $subject = 'Your karaoke video generation failed';
             $body = '<p>Hi ' . e($name) . ',</p>'
@@ -555,9 +560,28 @@ final class JobService
 
         $sent = (new Mailer())->send((string) $user['email'], (string) $name, $subject, $body);
 
-        if ($sent) {
-            Job::update((int) $job['id'], ['notified_at' => gmdate('Y-m-d H:i:s')]);
+        if (!$sent) {
+            Job::releaseNotification((int) $job['id']);
         }
+    }
+
+    /** The "ready" email's invitation to make another karaoke. */
+    private static function nextSongLine(int $userId): string
+    {
+        $credits = Credit::balance($userId);
+
+        if ($credits > 0) {
+            return '<p>You have ' . $credits . ' credit' . ($credits === 1 ? '' : 's') . ' left. '
+                . '<a href="' . e(base_url('/')) . '">Make another karaoke</a>.</p>';
+        }
+
+        if (!Setting::paymentsOpenTo(false)) {
+            return '';
+        }
+
+        return '<p>Want to sing another song? '
+            . '<a href="' . e(base_url('pricing?from=email')) . '">See the karaoke packs</a>. '
+            . 'No subscription, and credits don\'t expire.</p>';
     }
 
     /**

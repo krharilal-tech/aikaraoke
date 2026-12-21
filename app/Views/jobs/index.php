@@ -1,5 +1,14 @@
 <section class="container py-5">
-  <h1 class="h3 fw-bold mb-4"><i class="bi bi-clock-history me-2 text-gradient"></i>My Videos</h1>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="h3 fw-bold mb-0"><i class="bi bi-clock-history me-2 text-gradient"></i>My Videos</h1>
+    <?php if ($jobs !== []): ?>
+      <?php if ($credits > 0): ?>
+        <a href="<?= e(base_url('/')) ?>" class="gradient-btn btn"><i class="bi bi-magic me-2"></i>Make another karaoke</a>
+      <?php else: ?>
+        <a href="<?= e(base_url('pricing?from=videos')) ?>" class="gradient-btn btn"><i class="bi bi-coin me-2"></i>Get more karaokes</a>
+      <?php endif; ?>
+    <?php endif; ?>
+  </div>
 
   <?php if ($jobs === []): ?>
     <div class="glass-card p-5 text-center">
