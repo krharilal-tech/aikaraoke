@@ -12,18 +12,16 @@ use App\Core\RateLimiter;
 use App\Core\Request;
 use App\Core\Sanitizer;
 use App\Core\Session;
-use App\Models\Credit;
 use App\Models\User;
 use App\Services\AdminNotifier;
 use App\Services\GoogleOAuthService;
 use App\Services\EmailVerification;
+use App\Services\FreeCredit;
 use App\Services\SignupGuard;
 use Throwable;
 
 final class AuthController extends Controller
 {
-    private const SIGNUP_BONUS_CREDITS = 1;
-
     public function showLogin(Request $request): void
     {
         if (Auth::check()) {
@@ -178,8 +176,9 @@ final class AuthController extends Controller
 
                 // Google has confirmed this address, so an unconfirmed
                 // email sign-up is confirmed now, with its free credit.
-                if (User::markEmailVerified((int) $existingByEmail['id'])) {
-                    Credit::grant((int) $existingByEmail['id'], self::SIGNUP_BONUS_CREDITS, Credit::REASON_SIGNUP_BONUS);
+                if (User::markEmailVerified((int) $existingByEmail['id'])
+                    && !FreeCredit::grant((int) $existingByEmail['id'], $this->signupIp($request))) {
+                    Session::flash('account_status', ['type' => 'warning', 'message' => FreeCredit::WITHHELD_MESSAGE]);
                 }
 
                 $user = User::find((int) $existingByEmail['id']);
@@ -203,12 +202,23 @@ final class AuthController extends Controller
             return;
         }
 
+        Auth::login((int) $user['id']);
+
         if ($isNewUser) {
-            Credit::grant((int) $user['id'], self::SIGNUP_BONUS_CREDITS, Credit::REASON_SIGNUP_BONUS);
-            AdminNotifier::userRegistered((int) $user['id'], (string) $user['email'], $user['name'] ?? null, 'google');
+            $granted = FreeCredit::grant((int) $user['id'], $this->signupIp($request));
+            AdminNotifier::userRegistered(
+                (int) $user['id'],
+                (string) $user['email'],
+                $user['name'] ?? null,
+                'google' . ($granted ? '' : ' (free credit withheld: same network or browser as recent free accounts)')
+            );
+
+            if (!$granted) {
+                Session::flash('account_status', ['type' => 'warning', 'message' => FreeCredit::WITHHELD_MESSAGE]);
+            }
         }
 
-        Auth::login((int) $user['id']);
+        FreeCredit::markBrowserIfUsed((int) $user['id']);
 
         $next = (string) Session::get('_google_oauth_next', '');
         Session::remove('_google_oauth_next');
@@ -252,11 +262,11 @@ final class AuthController extends Controller
                     : 'That confirmation link isn\'t valid. Sign in and use "Resend" to get a new one.',
             ];
         } else {
-            if (User::markEmailVerified((int) $user['id'])) {
-                Credit::grant((int) $user['id'], self::SIGNUP_BONUS_CREDITS, Credit::REASON_SIGNUP_BONUS);
-            }
+            $granted = User::markEmailVerified((int) $user['id']) && FreeCredit::grant((int) $user['id'], $request->ip());
 
-            $flash = ['type' => 'success', 'message' => 'Email confirmed! Your free karaoke video credit has been added.'];
+            $flash = $granted
+                ? ['type' => 'success', 'message' => 'Email confirmed! Your free karaoke video credit has been added.']
+                : ['type' => 'warning', 'message' => 'Email confirmed! ' . FreeCredit::WITHHELD_MESSAGE];
         }
 
         Session::flash('account_status', $flash);
@@ -324,6 +334,7 @@ final class AuthController extends Controller
         }
 
         Auth::login((int) $user['id']);
+        FreeCredit::markBrowserIfUsed((int) $user['id']);
 
         $this->redirect($this->resolveNext((string) $request->input('next', '')));
     }

@@ -60,7 +60,9 @@
         </ul>
 
         <h5 class="fw-bold mt-4">4. Cookies</h5>
-        <p>We use a single session cookie to keep you signed in. We also use Google Analytics to understand overall
+        <p>We use a session cookie to keep you signed in, and a cookie that records that a browser has already
+          received a free karaoke video, to stop the free trial being collected again with new accounts. For the
+          same reason we keep the IP address each account signed up from. We also use Google Analytics to understand overall
           site traffic and usage patterns, which sets its own cookies and collects standard analytics data (such as
           pages visited and general location). We do not use this data to identify you individually, and we do not
           run advertising or ad-retargeting cookies on this site. You can opt out of Google Analytics tracking using

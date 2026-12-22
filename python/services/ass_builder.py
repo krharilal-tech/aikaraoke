@@ -141,7 +141,10 @@ def _wrap_line(parts: list[str]) -> list[str]:
     return [" ".join(parts)]
 
 
-def build_ass(words: list[dict[str, Any]], resolution: tuple[int, int] = (1920, 1080)) -> str:
+def build_ass(words: list[dict[str, Any]], resolution: tuple[int, int] = (1920, 1080), watermark: str = "") -> str:
+    """`watermark` is shown small in the bottom-right corner for the whole
+    video (videos made with the free signup credit); "" for none."""
+
     width, height = resolution
     # Big, bold and centred on screen, easy to read from across a room.
     font_size = max(48, height // 11)
@@ -157,6 +160,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Default,{pick_font(words)},{font_size},&HFFFFFF&,&H000000FF&,&H000000&,&H80000000&,1,0,0,0,100,100,0,0,1,4,2,5,80,80,{margin_v},1
+Style: Watermark,{DEFAULT_FONT},{max(18, height // 36)},&H40FFFFFF,&H40FFFFFF,&H80000000,&H00000000,1,0,0,0,100,100,0,0,1,2,0,3,{width // 40},{width // 40},{height // 36},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -164,6 +168,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     lines = group_words_into_lines(words)
     events = []
+
+    if watermark:
+        # Its own layer, over the lyrics, until well past the end of any song.
+        events.append(f"Dialogue: 1,0:00:00.00,9:59:59.00,Watermark,,0,0,0,,{_escape_text(watermark)}")
 
     for line in lines:
         line_start = line[0].start
@@ -194,8 +202,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     return header + "\n".join(events) + "\n"
 
 
-def write_ass_file(words: list[dict[str, Any]], output_path: str, resolution: tuple[int, int] = (1920, 1080)) -> None:
-    content = build_ass(words, resolution)
+def write_ass_file(
+    words: list[dict[str, Any]],
+    output_path: str,
+    resolution: tuple[int, int] = (1920, 1080),
+    watermark: str = "",
+) -> None:
+    content = build_ass(words, resolution, watermark)
 
     with open(output_path, "w", encoding="utf-8") as handle:
         handle.write(content)

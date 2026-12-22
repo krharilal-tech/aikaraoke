@@ -25,7 +25,7 @@ final class SeoSchema
                 '@type' => 'Offer',
                 'price' => '0',
                 'priceCurrency' => 'INR',
-                'description' => 'One free karaoke video credit on signup; additional credits are paid.',
+                'description' => 'One free karaoke video credit on signup (with a small watermark); additional credits are paid.',
             ],
         ];
     }

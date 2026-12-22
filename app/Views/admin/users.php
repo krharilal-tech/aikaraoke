@@ -52,6 +52,11 @@
               ?>
               <td class="small text-nowrap" title="<?= e(trim($countryName . ($signupIp !== '' ? ' · IP ' . $signupIp : ''), ' ·')) ?>">
                 <?= $country !== '' ? e($country) : '<span class="text-secondary">—</span>' ?>
+                <?php $sharing = $signupIp !== '' ? (int) ($sharedAddresses[$signupIp] ?? 1) - 1 : 0; ?>
+                <?php if ($sharing > 0): ?>
+                  <div><span class="badge bg-warning-subtle text-warning-emphasis"
+                             title="<?= $sharing + 1 ?> accounts signed up from IP <?= e($signupIp) ?>. Many mobile users in India share an address, so check the names, emails and times before blocking.">+<?= $sharing ?> same address</span></div>
+                <?php endif; ?>
               </td>
               <td class="fw-semibold"><?= (int) $user['balance'] ?></td>
               <td style="min-width:260px;">

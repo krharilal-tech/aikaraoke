@@ -69,8 +69,9 @@ def run(config: dict[str, Any], status: StatusWriter) -> dict[str, Any]:
         raise RenderError("Could not determine audio duration for rendering.")
 
     ass_path = job_dir / "karaoke.ass"
-    write_ass_file(words, str(ass_path), RESOLUTION)
-    status.log(f"Generated subtitle file with {len(words)} word(s)")
+    watermark = str(config.get("watermark_text") or "")
+    write_ass_file(words, str(ass_path), RESOLUTION, watermark)
+    status.log(f"Generated subtitle file with {len(words)} word(s)" + (f", watermark \"{watermark}\"" if watermark else ""))
 
     output_path = job_dir / "karaoke.mp4"
     width, height = RESOLUTION

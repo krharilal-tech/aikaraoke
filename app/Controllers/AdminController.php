@@ -25,7 +25,12 @@ final class AdminController extends Controller
 
         $this->view('admin/users', [
             'pageTitle' => 'Admin — Users',
-            'users' => User::allWithBalance(),
+            'users' => $users = User::allWithBalance(),
+            // Accounts per signup address, to spot one person with many accounts.
+            'sharedAddresses' => array_count_values(array_filter(array_map(
+                static fn (array $user): string => (string) ($user['signup_ip'] ?? ''),
+                $users
+            ))),
             'flash' => flash_message('admin_status'),
         ]);
     }

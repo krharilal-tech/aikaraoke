@@ -48,6 +48,21 @@ final class Credit extends Model
             : "You've used your free karaoke.";
     }
 
+    /**
+     * Whether the user has credits that weren't the free signup one: bought,
+     * or given by an admin (whose reason is whatever they typed). Their
+     * videos have no watermark (App\Services\FreeCredit).
+     */
+    public static function hasPaidCredits(int $userId): bool
+    {
+        $row = static::db()->fetchOne(
+            'SELECT 1 FROM `credits` WHERE `user_id` = ? AND `delta` > 0 AND `reason` NOT IN (?, ?) LIMIT 1',
+            [$userId, self::REASON_SIGNUP_BONUS, self::REASON_JOB_REFUNDED]
+        );
+
+        return $row !== null;
+    }
+
     public static function grant(int $userId, int $amount, string $reason, ?int $jobId = null, ?int $paymentOrderId = null): void
     {
         static::create([

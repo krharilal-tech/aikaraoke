@@ -14,6 +14,6 @@
     <i class="bi bi-magic me-2"></i><?= e($button ?? 'Create Karaoke Video') ?>
   </a>
   <p class="text-secondary small mt-3 mb-0">
-    New accounts get 1 free karaoke video. <a href="<?= e(base_url('pricing')) ?>">See pricing</a>
+    New accounts get 1 free karaoke video, with a small watermark. <a href="<?= e(base_url('pricing')) ?>">See pricing</a>
   </p>
 </section>

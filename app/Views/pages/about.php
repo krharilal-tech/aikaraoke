@@ -48,7 +48,7 @@
 
         <h5 class="fw-bold mt-4">Pricing</h5>
         <p>
-          Pay as you go with credits: one credit makes one karaoke video, every new account gets one free credit,
+          Pay as you go with credits: one credit makes one karaoke video, every new account gets one free credit (its video has a small watermark),
           and credit packs are one-time purchases with no subscription — see our
           <a href="<?= e(base_url('pricing')) ?>">Pricing</a> page.
         </p>

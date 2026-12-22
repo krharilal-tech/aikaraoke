@@ -161,10 +161,19 @@ final class JobService
             'youtube_cookies' => Setting::get('youtube_cookies', ''),
             'youtube_proxy' => Setting::get('youtube_proxy', ''),
             'custom_lyrics' => $lyrics ?? '',
+            // Videos made with the free signup credit carry a small mark.
+            'watermark_text' => FreeCredit::watermarkFor(self::ownerId($jobId)),
             'openai_api_key' => env('OPENAI_API_KEY', ''),
             'musixmatch_api_key' => env('MUSIXMATCH_API_KEY', ''),
             'genius_access_token' => env('GENIUS_ACCESS_TOKEN', ''),
         ];
+    }
+
+    private static function ownerId(int $jobId): ?int
+    {
+        $userId = Job::find($jobId)['user_id'] ?? null;
+
+        return $userId !== null ? (int) $userId : null;
     }
 
     /**

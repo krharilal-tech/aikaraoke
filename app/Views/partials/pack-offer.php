@@ -12,7 +12,7 @@ $popularIndex = (int) floor((count($packages) - 1) / 2);
 ?>
 <div id="packOffer" class="border-top mt-4 pt-4" data-offer-source="<?= e($source) ?>">
   <h2 class="h5 fw-bold mb-1">Want to sing another song?</h2>
-  <p class="text-secondary small mb-3"><?= e($usedUpMessage) ?> Pick a pack to make your next one. No subscription, and credits don't expire.</p>
+  <p class="text-secondary small mb-3"><?= e($usedUpMessage) ?> Pick a pack to make your next one, with no watermark. No subscription, and credits don't expire.</p>
   <div id="buyError" class="alert alert-danger d-none" role="alert"></div>
   <div class="row g-3">
     <?php foreach ($packages as $index => $package): ?>

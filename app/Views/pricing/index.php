@@ -27,7 +27,7 @@
       <div class="glass-card p-4 h-100 text-center">
         <h6 class="text-uppercase text-secondary small fw-bold mb-2">Free</h6>
         <div class="display-6 fw-bold mb-1" id="freePrice">₹0</div>
-        <p class="text-secondary small mb-4">1 karaoke on signup</p>
+        <p class="text-secondary small mb-4">1 karaoke on signup, with a small watermark</p>
         <a href="<?= e(base_url('register')) ?>" class="btn btn-outline-secondary w-100">Get Started</a>
       </div>
     </div>
@@ -69,6 +69,10 @@
       <div class="mb-3">
         <div class="fw-semibold">What counts as one generation?</div>
         <p class="text-secondary small mb-0">One credit is spent per karaoke video you start rendering. If it fails due to a problem on our end, the credit is automatically refunded to your account.</p>
+      </div>
+      <div class="mb-3">
+        <div class="fw-semibold">Do free videos have a watermark?</div>
+        <p class="text-secondary small mb-0">Yes, a small "Made with KaraokAI.in" in the corner. Videos made with a pack have none.</p>
       </div>
       <div class="mb-3">
         <div class="fw-semibold">Do credits expire?</div>

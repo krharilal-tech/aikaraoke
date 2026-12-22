@@ -28,7 +28,7 @@ $faqs = [
     ],
     [
         'q' => 'How many karaoke songs can I generate?',
-        'a' => 'One credit generates one karaoke video. New accounts get one free credit; more can be bought on the <a href="' . e(base_url('pricing')) . '">pricing page</a>, with no subscription and no expiry.',
+        'a' => 'One credit generates one karaoke video. New accounts get one free credit (its video has a small watermark); more can be bought on the <a href="' . e(base_url('pricing')) . '">pricing page</a>, with no subscription and no expiry.',
     ],
 ];
 ?>
